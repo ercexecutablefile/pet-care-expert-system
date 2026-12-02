@@ -18,6 +18,16 @@ sign(cough, 2, 'Persistent coughing or sneezing should be assessed by a veterina
 sign(appetite, 2, 'Reduced appetite can be an early sign of illness.').
 sign(itching, 2, 'Persistent itching or scratching can have several causes that need assessment.').
 
+sign(bloody_stool, 3, 'Bloody diarrhea or black, tarry stool needs immediate veterinary assessment.').
+sign(abdominal_distension, 3, 'Sudden or severe swelling of the abdomen needs immediate veterinary assessment.').
+sign(severe_mobility, 3, 'Staggering, inability to stand or walk, or sudden severe lameness needs immediate veterinary assessment.').
+sign(extreme_lethargy, 3, 'Extreme lethargy or difficulty waking your pet needs immediate veterinary assessment.').
+sign(ear_discharge, 2, 'Ear discharge or persistent head shaking needs veterinary assessment.').
+sign(skin_changes, 2, 'A rash, irritated skin, or patches of hair loss can have several causes.').
+sign(persistent_limp, 2, 'Lameness lasting more than a day needs veterinary assessment.').
+sign(lethargy, 2, 'An unusual decrease in activity or increased sleep can be a sign of illness.').
+sign(weight_change, 2, 'Sudden weight change needs veterinary assessment.').
+
 species_reason(cat, urine, 'A urinary blockage in a cat can be life-threatening.').
 species_reason(Pet, Key, Reason) :-
     \+ (Pet = cat, Key = urine),

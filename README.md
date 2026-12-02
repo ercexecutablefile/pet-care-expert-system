@@ -70,3 +70,9 @@ The offline conversation classifier recognizes greetings, thanks, uncertainty, a
 The Render Blueprint runs Apache, PHP, and SWI-Prolog in Docker. Render reads published entries from the Supabase `pet_care_knowledge` table. The Blueprint configures the project URL and a read-only publishable key. The Docker build also imports `datasets/pet-care.json` into SQLite so the catalog stays available if the remote table is unavailable. When updating knowledge, keep the Supabase table and the versioned dataset in sync.
 
 On XAMPP, enable PHP's `pdo_sqlite` extension. The site loads the JSON dataset into SQLite in memory when the bundled database file is absent. Chat sessions are separate from the knowledge database.
+
+## Dataset evaluation
+
+Keep source archives in `datasets/raw/clinical/` on your local machine. The symptom-recognition update used examples from the Veterinary Clinical Dataset and the synthetic Pet Health Symptoms Dataset. Owner observations helped identify wording gaps. Merck Veterinary Manual guidance informed the Prolog urgency rules. The sample cases do not supply diagnosis or triage labels for the website.
+
+Sources: [Veterinary Clinical Dataset](https://www.kaggle.com/datasets/lolhaterbro/veteriary-clinical-dataset), [Pet Health Symptoms Dataset](https://huggingface.co/datasets/karenwky/pet-health-symptoms-dataset), [When to See a Veterinarian](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian), and [Disorders of the Stomach and Intestines in Dogs](https://www.merckvetmanual.com/dog-owners/digestive-disorders-of-dogs/disorders-of-the-stomach-and-intestines-in-dogs).

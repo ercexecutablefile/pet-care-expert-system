@@ -50,7 +50,16 @@ function chatReply(string $question, array &$context, array $recent = []): array
     }
 
     $patterns = [
-        'breathing' => "\\b(?:can(?:not|'t) breathe|(?:trouble|difficulty|struggl\w+|hard time) (?:to breathe|breathing)|gasp(?:ing|s)? for (?:air|breath)|choking)\\b",
+        'breathing' => "\\b(?:can(?:not|'t) breathe|(?:trouble|difficulty|struggl\w+|hard time) (?:to breathe|(?:in )?breathing)|gasp(?:ing|s)? for (?:air|breath)|choking)\\b",
+        'bloody_stool' => '\b(?:bloody (?:diarrh(?:ea|oea)|stools?)|blood in (?:the |its |his |her |their )?(?:stool|poop)|black,? tarry (?:stools?|poop))\b',
+        'abdominal_distension' => '\b(?:sudden(?:ly)?|severe)\b.{0,35}\b(?:abdominal distension|(?:swollen|bloated) (?:abdomen|belly|stomach))\b|\b(?:abdomen|belly|stomach)\b.{0,20}\b(?:suddenly (?:swelled|swollen|bloated)|severely bloated)\b',
+        'severe_mobility' => "\\b(?:can(?:not|'t)|unable to) (?:stand|walk)\\b|\\b(?:stagger(?:s|ing)?|stumbl(?:es|ing)|dragging (?:its |his |her |their )?(?:back |hind )?legs|sudden,? severe (?:limp(?:ing)?|lameness))\\b",
+        'ear_discharge' => '\b(?:ear discharge|discharge from (?:the |its |his |her |their )?ears?|(?:pus|fluid) (?:coming )?from (?:the |its |his |her |their )?ears?|(?:shak(?:es|ing) (?:its |his |her |their )?head (?:constantly|repeatedly)))\b',
+        'skin_changes' => '\b(?:rashes?|scaly patches|bald patches|hair loss|skin irritation|red skin)\b',
+        'persistent_limp' => '\b(?:limp\w*|lame(?:ness)?)\b.{0,55}\b(?:since yesterday|for (?:more than )?(?:24 hours|two days|2 days|several days|a week)|for days)\b',
+        'extreme_lethargy' => '\b(?:extreme lethargy|extremely lethargic|(?:will not|won.t) wake up|hard to wake)\b',
+        'lethargy' => '\b(?:letharg\w*|sleeping more than usual)\b',
+        'weight_change' => '\b(?:sudden weight (?:loss|gain)|losing weight rapidly|rapid weight (?:loss|gain))\b',
         'collapse' => '\b(?:collaps(?:e[ds]?|ing)|unconscious|passed out|unresponsive)\b',
         'seizure' => '\bseizures?\b',
         'bleeding' => '\b(?:heavy bleeding|bleeding (?:heavily|a lot|won.t stop))\b',
@@ -59,7 +68,7 @@ function chatReply(string $question, array &$context, array $recent = []): array
         'repeated_digestion' => '\b(?:repeated(?:ly)?|keeps|multiple times|several times)\b.{0,30}\b(?:vomit\w*|throwing up|diarrh(?:ea|oea))\b|\b(?:vomit\w*|throwing up|diarrh(?:ea|oea))\b.{0,30}\b(?:repeatedly|multiple times|several times|all day)\b',
         'digestion' => '\b(?:vomit\w*|throw(?:s|ing)? up|threw up|diarrh(?:ea|oea))\b',
         'cough' => '\b(?:cough\w*|sneez\w*)\b',
-        'appetite' => "\\b(?:appetite|(?:won't|stopped|not|isn't|doesn't|didn't) eat(?:ing)?|refus\w* to eat)\\b",
+        'appetite' => "\\b(?:(?:loss of|reduced|poor|no) appetite|anorexia|(?:won't|stopped|not|isn't|doesn't|didn't) eat(?:ing)?|refus\w* to eat)\\b",
         'itching' => '\b(?:itch\w*|scratch\w*)\b',
     ];
     // Keep urgent matches even if the species is unknown.
