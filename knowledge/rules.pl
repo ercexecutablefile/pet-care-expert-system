@@ -14,6 +14,7 @@ sign(poison, 3, 'Suspected poisoning needs immediate professional advice.').
 sign(repeated_digestion, 3, 'Repeated vomiting or diarrhea can require emergency veterinary care.').
 sign(no_intake, 3, 'Going 24 hours without eating or drinking requires immediate veterinary assessment.').
 sign(digestion, 2, 'Vomiting or diarrhea can have several causes. Frequency, duration, and other signs help a veterinarian determine how urgent it is.').
+sign(watery_eyes, 2, 'Watery eyes or eye discharge can have several causes. A veterinarian can examine the eyes.').
 sign(cough, 2, 'Persistent coughing or sneezing should be assessed by a veterinarian.').
 sign(appetite, 2, 'Reduced appetite can be an early sign of illness.').
 sign(itching, 2, 'Persistent itching or scratching can have several causes that need assessment.').

@@ -31,6 +31,17 @@ function detailedHealthReply(array $result, array $signs, bool $green, array $co
     if ($result['priority'] === 3) {
         return $reply . $summary . "\n\nShare what you noticed with the emergency clinic, including any other symptoms or possible exposures. Call now.";
     }
+    if (($context['pet'] ?? null) === 'cat' && in_array('cough', $signs, true) && in_array('watery_eyes', $signs, true)) {
+        $detail = 'Frequent sneezing and watery eyes can occur with an upper respiratory infection. A vet can check the cause and examine the eyes.';
+        $warning = 'If your cat is struggling to breathe or breathing with an open mouth, seek emergency veterinary care now.';
+        $next = match (true) {
+            $onset === null => 'When did the sneezing and watery eyes start?',
+            !isset($context['eating_normally']) => 'Is your cat eating normally?',
+            !isset($context['breathing_normally']) => 'Is your cat breathing comfortably?',
+            default => 'Tell the clinic when it began and whether the eye discharge has changed color or your cat is squinting.',
+        };
+        return "$reply$summary\n\n$detail $warning\n\n$next";
+    }
     if (in_array('digestion', $signs, true)) {
         $detail = $green
             ? 'Mention that the vomit was green when you call. Color alone cannot identify the cause.'
@@ -53,6 +64,7 @@ function detailedHealthReply(array $result, array $signs, bool $green, array $co
 function chatReply(string $question, array &$context, array $recent = []): array
 {
     $text = strtolower(str_replace('’', "'", $question));
+    $text = trim(preg_replace('/\s+/', ' ', $text) ?? $text);
     // Normalize specific misspellings observed in pet-chat test messages.
     $text = preg_replace(
         ['~\b(?:ksepe|eekps)\b~', '~\b(?:vomtiing|ovmiting|vominitg|vnmitiog|vomntiig)\b~'],
@@ -105,6 +117,12 @@ function chatReply(string $question, array &$context, array $recent = []): array
     ];
     // Keep urgent matches even if the species is unknown.
     $signs = array_keys(array_filter($patterns, $matches));
+    if (($context['pet'] ?? null) === 'cat' && $matches('\b(?:open[- ]mouth breathing|breathing (?:with|through) (?:its |his |her |their |the )?(?:mouth(?: open)?|open mouth))\b')) {
+        $signs[] = 'breathing';
+    }
+    if ($matches('\b(?:watery eyes?|runny eyes?|eye discharge|discharge from (?:the |its |his |her |their )?eyes?)\b')) {
+        $signs[] = 'watery_eyes';
+    }
     if (in_array('itching', $signs, true) && $matches('\bscratch\w* (?:the |my )?(?:sofa|couch|furniture|carpet)\b')) {
         $signs = array_values(array_diff($signs, ['itching']));
     }
@@ -119,11 +137,25 @@ function chatReply(string $question, array &$context, array $recent = []): array
     $frequencyPattern = '(?:once|twice|(?:[1-9][0-9]*|two|three|four|five|six|seven|eight|nine|ten|multiple|several) times)';
     $hasDigestion = in_array('digestion', $signs, true);
     $hasAssessment = isset($context['assessment']);
+    $respiratoryFollowUp = ($context['pet'] ?? null) === 'cat'
+        && in_array('cough', $context['signs'] ?? [], true)
+        && in_array('watery_eyes', $context['signs'] ?? [], true);
+    $respiratoryDetails = false;
+    if ($respiratoryFollowUp || ($pet === 'cat' && in_array('cough', $signs, true))) {
+        if ($matches('\b(?:eating (?:fine|normally|well)|(?:still|stopped|not) eating)\b')) {
+            $context['eating_normally'] = !$matches('\b(?:stopped|not) eating\b');
+            $respiratoryDetails = true;
+        }
+        if ($matches('\bbreathing (?:fine|normally|comfortably)\b')) {
+            $context['breathing_normally'] = true;
+            $respiratoryDetails = true;
+        }
+    }
     $onset = null;
     $frequency = null;
-    if ($hasDigestion || $hasAssessment) {
+    if ($hasDigestion || $hasAssessment || in_array('cough', $signs, true)) {
         if (preg_match('~^(?:since )?(' . $onsetPattern . ')[.!? ]*$~', $text, $match)
-            || ($hasDigestion && preg_match('~\b(' . $onsetPattern . ')\b~', $text, $match))) {
+            || (($hasDigestion || in_array('cough', $signs, true) || $respiratoryFollowUp) && preg_match('~\b(' . $onsetPattern . ')\b~', $text, $match))) {
             $onset = $match[1];
         }
         $digestiveVerb = '(?:vomit\w*|throw(?:s|ing)? up|threw up|diarrh(?:ea|oea))';
@@ -144,7 +176,7 @@ function chatReply(string $question, array &$context, array $recent = []): array
     )) {
         $signs[] = 'repeated_digestion';
     }
-    if ($hasAssessment && ($onset !== null || $frequency !== null)) {
+    if ($hasAssessment && ($onset !== null || $frequency !== null || ($respiratoryFollowUp && ($respiratoryDetails || $signs !== [])))) {
         $signs = array_values(array_unique(array_merge($context['signs'] ?? [], $signs)));
     }
 
@@ -155,9 +187,19 @@ function chatReply(string $question, array &$context, array $recent = []): array
         }
         $context['assessment'] = $result;
         $context['signs'] = $signs;
-        return $rabies
-            ? [rabiesReply($green, $vomiting, $result), 'rabies']
-            : [detailedHealthReply($result, $signs, $green, $context), true];
+        if ($rabies) {
+            return [rabiesReply($green, $vomiting, $result), 'rabies'];
+        }
+        $answer = detailedHealthReply($result, $signs, $green, $context);
+        $citations = [];
+        if ($pet === 'cat' && in_array('cough', $signs, true) && in_array('watery_eyes', $signs, true)) {
+            $citations[] = [
+                'end' => mb_strlen($answer, 'UTF-8'),
+                'url' => 'https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/respiratory-infections',
+                'title' => 'Cornell Feline Health Center · Respiratory Infections',
+            ];
+        }
+        return [$answer, true, $citations];
     }
     if ($rabies) {
         return [rabiesReply($green, $vomiting, $context['assessment'] ?? null), 'rabies'];
