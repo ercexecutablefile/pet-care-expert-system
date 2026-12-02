@@ -41,7 +41,7 @@ The classifier selects from curated replies. It does not handle medical decision
 
 The website can remain on XAMPP while the server searches the web. Enable PHP cURL and mbstring. Set OPENAI_API_KEY in the environment that starts Apache, then restart Apache so PHP can read it. Optional PET_CARE_SEARCH_MODEL overrides the default gpt-5-mini. Keep the key outside htdocs and Git. Web search requires internet access and a billed OpenAI API project.
 
-Unmatched questions and eligible treatment follow-ups use the Responses API with live search limited to veterinary and public-health sites. The app displays clickable citations from the search results. It sends the current question and structured pet details. Ask users to leave out personal information. Emergency Prolog responses and supported short follow-ups stay available offline. When a cited answer is unavailable, the app returns local guidance.
+Unmatched questions and eligible treatment follow-ups use the Responses API with live search limited to veterinary and public-health sites. The app displays clickable citations from the search results. It can send the current question, up to three recent turns, and structured pet details. Ask users to leave out personal information. Emergency Prolog responses and supported short follow-ups stay available offline. When a cited answer is unavailable, the app returns local guidance.
 
 ## Veterinary reference library
 
@@ -65,3 +65,13 @@ The system provides educational guidance for domestic dogs and cats. The catalog
 | `knowledge/` | Prolog rules |
 | `models/` | Trained model data |
 | `scripts/` | Model training script |
+
+## Conversation model
+
+The offline conversation classifier recognizes greetings, thanks, uncertainty, and requests for help. It uses the same two-hidden-layer architecture as the care classifier. Run `node scripts/train-conversation-model.cjs` to print regenerated weights for `models/conversation-intents.json`. The PHP session retains relevant pet and symptom details. When configured, online search can use up to three recent turns to understand follow-ups.
+
+## Online deployment
+
+The Docker image runs Apache, PHP, and SWI-Prolog together. On Render, create a Blueprint from this repository and supply the OPENAI_API_KEY as a secret when prompted. The search model uses the key at runtime. Keep it out of the repository and browser code. Use a project-specific key and monitor usage if the service is public. The site keeps the conversation in a server-side session. A service restart can clear it.
+
+To test locally with Docker, build with `docker build -t pet-care .` and start with `docker run --rm -p 8080:80 pet-care`. Visit http://localhost:8080/. The optional key must be supplied as an environment variable to test live search.

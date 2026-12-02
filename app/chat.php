@@ -35,7 +35,7 @@ function detailedHealthReply(array $result, array $signs, bool $green): string
 }
 
 
-function chatReply(string $question, array &$context): array
+function chatReply(string $question, array &$context, array $recent = []): array
 {
     $text = strtolower(str_replace('’', "'", $question));
     $matches = static fn(string $pattern): bool => preg_match('~' . $pattern . '~', $text) === 1;
@@ -44,7 +44,7 @@ function chatReply(string $question, array &$context): array
     if ($dog xor $cat) {
         $pet = $dog ? 'dog' : 'cat';
         if (($context['pet'] ?? null) !== $pet) {
-            $context = ['pet' => $pet];
+            $context = ['pet' => $pet, 'waiting_for_pet' => ($context['pet'] ?? null) === null && ($context['waiting_for_pet'] ?? false)];
         }
     } elseif ($dog && $cat) {
         $context = [];
@@ -120,7 +120,7 @@ function chatReply(string $question, array &$context): array
         return [detailedHealthReply($context['assessment'], $context['signs'] ?? [], false), true];
     }
     if (($context['assessment']['priority'] ?? null) !== 3 && $matches('\b(?:treatment|treat|cure|medicine|medication|search online)\b')) {
-        $online = searchVeterinaryWeb($question, $context);
+        $online = searchVeterinaryWeb($question, $context, $recent);
         if ($online !== null) {
             return $online;
         }
@@ -135,7 +135,37 @@ function chatReply(string $question, array &$context): array
         return ["The recommendation comes from the signs you described. $reason\n\n{$result['advice']}\n\nTell the clinic when the signs began and whether they are getting worse.", true];
     }
 
+    $shortMessage = trim($text, " \t\n\r.!?");
+    $intent = match (true) {
+        $matches('^(?:hi|hello|hey)[.!? ]*$') => 'greeting',
+        $matches('^(?:thanks|thank you|salamat)[.!? ]*$') => 'thanks',
+        $matches("^(?:i don'?t know|i do not know|not sure|i'?m not sure|no idea|di ko kabalo|wa ko kabalo)[.!? ]*$") => 'uncertain',
+        !$dog && !$cat && str_word_count($shortMessage) <= 6 => classifyPetCareText(str_replace("'", '', $shortMessage), 'conversation-intents.json'),
+        default => 'unknown',
+    };
+    if ($intent === 'uncertain') {
+        if (($context['assessment']['priority'] ?? null) === 3) {
+            return [$context['assessment']['title'] . ". Tell the emergency clinic what you did see. It's okay if you're unsure about other details.", true];
+        }
+        if ($vomiting) {
+            return ["That's okay. Tell the vet which details you're unsure about. Is your pet keeping water down right now?", true];
+        }
+        if (isset($context['assessment'])) {
+            return ["You can start with whatever you noticed first. Is the sign still happening, or has it stopped?", true];
+        }
+        return ["We can start with one detail. Is this about a dog or a cat?", false];
+    }
+    if ($intent === 'greeting' || $intent === 'help') {
+        return ["Hi! I can help you look up symptoms, everyday care, or prevention. What would you like to know about your dog or cat?", false];
+    }
+    if ($intent === 'thanks') {
+        return ["You're welcome. If you have another question about your pet, tell me what you'd like to go over.", false];
+    }
+
     $topic = predictCareTopic($text);
+    if (($context['waiting_for_pet'] ?? false) && ($dog xor $cat) && preg_match('/^(?:(?:a|my) )?(?:dog|cat|puppy|kitten)[.! ]*$/i', $text)) {
+        $topic = 'play';
+    }
     if (($topic === 'grooming' || $matches('\b(?:groom\w*|shedd\w*|brush\w*)\b')) && $pet !== 'unknown') {
         return ["Start with short brushing sessions when your pet is relaxed. Use a brush suited to their coat, work gently in the direction the hair grows, and pause if they pull away. Reward calm behavior so brushing becomes part of a routine.\n\nIf the coat is tightly matted or the skin looks irritated, ask a groomer or veterinarian for help before trying to remove the mats yourself.\n\nIs your pet shedding, getting tangles, or uncomfortable when you brush a particular area?", false];
     }
@@ -148,6 +178,7 @@ function chatReply(string $question, array &$context): array
         return ["For a cue like “sit,” reward your dog as soon as they sit. Start somewhere quiet with short practice sessions, then try the same cue with more distractions once it’s familiar.\n\nWhat would you like to teach your dog?", false];
     }
     if ($topic === 'play' || $matches('\b(?:play\w*|bored\w*|enrichment|toys?)\b')) {
+        $context['waiting_for_pet'] = $pet === 'unknown';
         if ($pet === 'cat') {
             return ["Try playing with a wand toy and moving it like prey so your cat can stalk, chase, and pounce. Give them chances to catch it, then put the toy away when play ends.", false];
         }
@@ -163,12 +194,18 @@ function chatReply(string $question, array &$context): array
         }
     }
 
-    $online = searchVeterinaryWeb($question, $context);
+    $online = searchVeterinaryWeb($question, $context, $recent);
     if ($online !== null) {
         return $online;
     }
 
-    return ["I don’t have a reliable answer for that question yet. I can help with common signs like vomiting, itching, trouble breathing, or changes in appetite, plus basic play, training, and scratching questions.\n\nIf your pet is unwell, tell me whether it’s a dog or cat, what you observed, and when it started. If you’re worried about a new or worsening sign, contact a veterinarian.", false];
+    if (isset($context['assessment'])) {
+        return ["I want to make sure I understand the update about your pet. Did the original sign change, or did you notice something new?", true];
+    }
+    if ($pet !== 'unknown') {
+        return ["What have you noticed about your $pet, or what care topic would you like help with? One detail is enough to get started.", false];
+    }
+    return ["Is your question about a dog or a cat? Tell me what you noticed or what you’d like help with.", false];
 }
 
 function formatAssessment(array $result): string

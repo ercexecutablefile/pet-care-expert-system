@@ -10,6 +10,7 @@ function prologExecutable(): ?string
 {
     $candidates = [
         getenv('PET_CARE_SWIPL'),
+        '/usr/bin/swipl',
         'D:\Program Files\swipl\bin\swipl.exe',
         'C:\Program Files\swipl\bin\swipl.exe',
         'D:\Program\swipl\bin\swipl.exe',
@@ -67,7 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $question = trim($_POST['question']);
         if ($question !== '' && strlen($question) <= 4000) {
             $context = $_SESSION['context'] ?? [];
-            $reply = chatReply($question, $context);
+            $recent = array_map(static fn(array $turn): array => [
+                'question' => mb_substr($turn['question'], 0, 500),
+                'answer' => mb_substr($turn['answer'], 0, 700),
+            ], array_slice($_SESSION['chat'] ?? [], -3));
+            $reply = chatReply($question, $context, $recent);
             [$answer, $medical] = $reply;
             $citations = $reply[2] ?? [];
             if ($citations === [] && $medical !== 'rabies') {
@@ -222,7 +227,7 @@ $photos = [
             <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
             <button type="submit" aria-label="Send question">↑</button>
         </form>
-        <?php if (getenv('OPENAI_API_KEY')): ?><p>Online search sends the question and pet details to a search service. Leave out personal information.</p><?php endif ?>
+        <?php if (getenv('OPENAI_API_KEY')): ?><p>Online search can send the question, recent replies, and pet details to a search service. Leave out personal information.</p><?php endif ?>
         <p>Enter to send · Shift+Enter for a new line</p>
     </div>
 </aside>
