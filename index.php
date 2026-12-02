@@ -227,7 +227,6 @@ $photos = [
             <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
             <button type="submit" aria-label="Send question">↑</button>
         </form>
-        <?php if (getenv('OPENAI_API_KEY')): ?><p>Online search can send the question, recent replies, and pet details to a search service. Leave out personal information.</p><?php endif ?>
         <p>Enter to send · Shift+Enter for a new line</p>
     </div>
 </aside>

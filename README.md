@@ -37,19 +37,13 @@ Veterinary reference: [Merck Veterinary Manual — When to See a Veterinarian](h
 
 The classifier selects from curated replies. It does not handle medical decisions or generate free-form text. The small dataset demonstrates the architecture. Run the training script scripts/train-care-model.cjs with Node.js to regenerate the model JSON on standard output.
 
-## Optional live veterinary search
-
-The website can remain on XAMPP while the server searches the web. Enable PHP cURL and mbstring. Set OPENAI_API_KEY in the environment that starts Apache, then restart Apache so PHP can read it. Optional PET_CARE_SEARCH_MODEL overrides the default gpt-5-mini. Keep the key outside htdocs and Git. Web search requires internet access and a billed OpenAI API project.
-
-Unmatched questions and eligible treatment follow-ups use the Responses API with live search limited to veterinary and public-health sites. The app displays clickable citations from the search results. It can send the current question, up to three recent turns, and structured pet details. Ask users to leave out personal information. Emergency Prolog responses and supported short follow-ups stay available offline. When a cited answer is unavailable, the app returns local guidance.
-
 ## Veterinary reference library
 
-The sidebar lists the curated articles. Each entry records its source URL, relevant species, matching phrases or Prolog symptom codes, and a short summary where appropriate. Supported questions can use these summaries without live search, and the conversation links to the matching articles.
+The sidebar lists the curated articles. Each entry records its source URL, relevant species, matching phrases or Prolog symptom codes, and a short summary where appropriate. Supported questions can use these summaries locally, and the conversation links to the matching articles.
 
 ## Pet information library
 
-The site opens to a searchable library with article categories and a chat panel. The shared veterinary catalog lives in app/veterinary-library.php, and app/pet-articles.php adds readable article sections. Both are versioned with the project and read locally by PHP. Chat history is stored in the current PHP session. Enter sends a chat message, and Shift+Enter inserts a new line. The two credited Wikimedia photos load over the internet.
+The site opens to a searchable library with article categories and a chat panel. The shared veterinary catalog lives in datasets/pet-care.json, and app/pet-articles.php adds readable article sections. Both are versioned with the project and read locally by PHP. Chat history is stored in the current PHP session. Enter sends a chat message, and Shift+Enter inserts a new line. The two credited Wikimedia photos load over the internet.
 
 ## Scope and references
 
@@ -63,6 +57,7 @@ The system provides educational guidance for domestic dogs and cats. The catalog
 | `app/` | PHP chat, article catalog, and inference code |
 | `assets/` | Styles, browser scripts, and favicon |
 | `knowledge/` | Prolog rules |
+| `datasets/` | Versioned dog and cat knowledge dataset |
 | `models/` | Trained model data |
 | `scripts/` | Model training script |
 
@@ -72,6 +67,6 @@ The offline conversation classifier recognizes greetings, thanks, uncertainty, a
 
 ## Online deployment
 
-The Docker image runs Apache, PHP, and SWI-Prolog together. On Render, create a Blueprint from this repository and supply the OPENAI_API_KEY as a secret when prompted. The search model uses the key at runtime. Keep it out of the repository and browser code. Use a project-specific key and monitor usage if the service is public. The site keeps the conversation in a server-side session. A service restart can clear it.
+The Render Blueprint runs Apache, PHP, and SWI-Prolog in Docker. The build imports `datasets/pet-care.json` into a bundled SQLite database. To add or update knowledge, edit the JSON dataset and redeploy.
 
-To test locally with Docker, build with `docker build -t pet-care .` and start with `docker run --rm -p 8080:80 pet-care`. Visit http://localhost:8080/. The optional key must be supplied as an environment variable to test live search.
+On XAMPP, enable PHP's `pdo_sqlite` extension. The site loads the JSON dataset into SQLite in memory when the bundled database file is absent. Chat sessions are separate from the knowledge database.

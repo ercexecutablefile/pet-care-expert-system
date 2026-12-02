@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/care-model.php';
-require_once __DIR__ . '/online-search.php';
 require_once __DIR__ . '/veterinary-library.php';
 
 function rabiesReply(bool $green, bool $vomiting, ?array $assessment): string
@@ -116,14 +115,10 @@ function chatReply(string $question, array &$context, array $recent = []): array
     if ($green && $vomiting && isset($context['assessment'])) {
         return [detailedHealthReply($context['assessment'], ['digestion'], true), true];
     }
-    if (($context['assessment']['priority'] ?? null) === 3 && $matches('\b(?:treatment|treat|cure|medicine|medication|search online)\b')) {
+    if (($context['assessment']['priority'] ?? null) === 3 && $matches('\b(?:treatment|treat|cure|medicine|medication)\b')) {
         return [detailedHealthReply($context['assessment'], $context['signs'] ?? [], false), true];
     }
-    if (($context['assessment']['priority'] ?? null) !== 3 && $matches('\b(?:treatment|treat|cure|medicine|medication|search online)\b')) {
-        $online = searchVeterinaryWeb($question, $context, $recent);
-        if ($online !== null) {
-            return $online;
-        }
+    if (($context['assessment']['priority'] ?? null) !== 3 && $matches('\b(?:treatment|treat|cure|medicine|medication)\b')) {
         if ($vomiting && $pet === 'dog') {
             $answer = 'Treatment depends on what is causing the vomiting. A veterinarian may examine your dog, run tests or take X-rays, and provide fluids or medication when appropriate. Contact the clinic to discuss your dog’s symptoms before giving medicine at home.';
             return [$answer, 'reference', [['end' => mb_strlen($answer, 'UTF-8'), 'url' => 'https://www.merckvetmanual.com/dog-owners/digestive-disorders-of-dogs/vomiting-in-dogs', 'title' => 'Merck Veterinary Manual · Vomiting in Dogs']]];
@@ -194,10 +189,6 @@ function chatReply(string $question, array &$context, array $recent = []): array
         }
     }
 
-    $online = searchVeterinaryWeb($question, $context, $recent);
-    if ($online !== null) {
-        return $online;
-    }
 
     if (isset($context['assessment'])) {
         return ["I want to make sure I understand the update about your pet. Did the original sign change, or did you notice something new?", true];
