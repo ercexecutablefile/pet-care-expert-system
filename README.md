@@ -26,3 +26,13 @@ The chat runs locally. It answers a limited set of symptoms, behavior questions,
 PHP recognizes supported words and phrases and passes symptom codes to SWI-Prolog. Prolog returns the most urgent matching recommendation and its reasons. The current conversation is kept in the PHP session.
 
 Veterinary reference: [Merck Veterinary Manual — When to See a Veterinarian](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian).
+
+## How the project fits the three subjects
+
+| Subject | Component |
+| --- | --- |
+| Logic Programming | SWI-Prolog uses facts and rules to rank matched symptoms and explain the recommendation. |
+| Deep Learning | A text classifier with two ReLU hidden layers learns everyday-care topics from a small labeled dataset. PHP runs the trained weights locally. |
+| Application Development and Emerging Technologies | The PHP web app connects the chat interface, session state, local model, and Prolog engine. |
+
+The classifier selects from curated replies. It does not handle medical decisions or generate free-form text. The small dataset demonstrates the architecture. Run the training script train-care-model.cjs with Node.js to regenerate the model JSON on standard output.
