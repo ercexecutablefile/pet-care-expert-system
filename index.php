@@ -47,6 +47,18 @@ function assess(string $pet, array $signs): ?array
 }
 
 require __DIR__ . '/chat.php';
+require __DIR__ . '/pet-articles.php';
+$articles = petArticles();
+$category = $_GET['category'] ?? 'all';
+$categories = ['all' => 'All topics', 'dog' => 'Dogs', 'cat' => 'Cats', 'health' => 'Symptoms', 'care' => 'Everyday care', 'emergency' => 'Emergencies'];
+if (!is_string($category) || !isset($categories[$category])) {
+    $category = 'all';
+}
+$query = is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 120)) : '';
+$id = $_GET['article'] ?? '';
+$article = is_string($id) ? ($articles[$id] ?? null) : null;
+$current = http_build_query(array_filter(['category' => $category === 'all' ? '' : $category, 'q' => $query, 'article' => $article['id'] ?? '']));
+$pageUrl = './' . ($current === '' ? '' : '?' . $current);
 session_start();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['reset'])) {
@@ -68,76 +80,134 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['chat'] = array_slice($_SESSION['chat'], -20);
         }
     }
-    header('Location: ./#latest', true, 303);
+    header('Location: ' . $pageUrl . '#pet-chat', true, 303);
     exit;
 }
 $chat = $_SESSION['chat'] ?? [];
 session_write_close();
-$prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 'Why does my cat scratch the sofa?', 'How do I teach my dog to sit?'];
+$visible = array_filter($articles, static function (array $entry) use ($category, $query): bool {
+    $petMatches = in_array($category, ['dog', 'cat'], true) && in_array($entry['pet'], [$category, 'any'], true);
+    $haystack = implode(' ', [$entry['title'], $entry['topic'], $entry['pet'], ...array_values($entry['sections'])]);
+    return ($category === 'all' || $petMatches || $category === $entry['category'])
+        && ($query === '' || mb_stripos($haystack, $query) !== false
+            || ($entry['match'] !== '' && preg_match('~' . $entry['match'] . '~i', $query)));
+});
+$photos = [
+    'dog' => ['https://upload.wikimedia.org/wikipedia/commons/6/6a/GoldenRetrieverPortrait.jpg', 'Golden retriever', 'https://commons.wikimedia.org/wiki/File:GoldenRetrieverPortrait.jpg', 'Ltshears', 'https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0'],
+    'cat' => ['https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Cat_August_2010-4.jpg/330px-Cat_August_2010-4.jpg', 'Tabby cat', 'https://commons.wikimedia.org/wiki/File:Cat_August_2010-4.jpg', 'Alvesgaspar', 'https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0'],
+];
 ?>
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pet Care Expert System</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= escape($article['title'] ?? 'Pet Care Expert System') ?></title>
+    <link rel="stylesheet" href="style.css">
+    <script src="chat-ui.js" defer></script>
 </head>
 <body>
+<header class="top">
+    <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care Expert System</a>
+    <nav aria-label="Main navigation"><a href="./#library">Pet library</a><a href="#pet-chat">Ask Pet Care</a></nav>
+</header>
 <div class="shell">
-    <aside class="sidebar">
-        <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care</a>
-        <form method="post"><button class="new" name="reset" value="1">＋ New chat</button></form>
-        <p>Ask about your dog or cat. Follow up in the same chat, or start a new one for another pet.</p>
-        <details>
-            <summary>Veterinary references</summary>
-            <ul>
-            <?php foreach (veterinaryLibrary() as $entry): ?>
-                <li><a href="<?= escape($entry['url']) ?>" target="_blank" rel="noopener noreferrer"><?= escape($entry['title']) ?> ↗</a></li>
+<main id="library">
+    <?php if ($article === null): ?>
+    <section class="hero">
+        <div><h1>Pet care<br><em>starts here.</em></h1><p>Explore veterinary guides for dogs and cats, from everyday care to signs that need attention.</p></div>
+        <div class="pet-photos">
+            <?php foreach ($photos as $pet => [$src, $alt]): ?>
+                <a href="?category=<?= escape($pet) ?>#library"><img src="<?= escape($src) ?>" alt="<?= escape($alt) ?>" width="180" height="150"><span><?= $pet === 'dog' ? 'Dogs' : 'Cats' ?></span></a>
             <?php endforeach ?>
-            </ul>
-        </details>
-    </aside>
-    <main>
-        <header>Pet Care Expert System</header>
-        <?php if ($chat === []): ?>
-        <section class="welcome" id="latest">
-            <span class="mark" aria-hidden="true">♥</span>
-            <h1>What’s on your pet’s mind?</h1>
-            <p>Ask about a symptom, a behavior, or everyday care.</p>
-            <form class="prompts" method="post" aria-label="Example questions">
-                <?php foreach ($prompts as $prompt): ?>
-                    <button name="question" value="<?= escape($prompt) ?>"><?= escape($prompt) ?> <span aria-hidden="true">↗</span></button>
+        </div>
+    </section>
+    <?php endif ?>
+    <div class="library-tools">
+        <form action="./#library" method="get" class="search">
+            <input type="hidden" name="category" value="<?= escape($category) ?>">
+            <label class="sr-only" for="search">Search pet care articles</label>
+            <input id="search" type="search" name="q" maxlength="120" value="<?= escape($query) ?>" placeholder="Search vomiting, fleas, checkups…">
+            <button>Search</button>
+        </form>
+        <nav class="filters" aria-label="Article categories">
+            <?php foreach ($categories as $key => $label): ?>
+                <a href="?<?= escape(http_build_query(['category' => $key, 'q' => $query])) ?>#library" <?= $key === $category ? 'aria-current="true"' : '' ?>><?= escape($label) ?></a>
+            <?php endforeach ?>
+        </nav>
+    </div>
+    <?php if ($article !== null): ?>
+        <article class="guide">
+            <a href="?<?= escape(http_build_query(['category' => $category, 'q' => $query])) ?>#library">← Back to library</a>
+            <h1><?= escape($article['title']) ?></h1>
+            <nav class="contents" aria-label="Article contents">
+                <?php foreach (array_keys($article['sections']) as $i => $heading): ?>
+                    <a href="#section-<?= $i ?>"><?= escape($heading) ?></a>
                 <?php endforeach ?>
-            </form>
-        </section>
-        <?php else: ?>
-        <section class="messages" aria-label="Conversation">
-            <?php foreach ($chat as $i => $message): ?>
-                <article <?= $i === array_key_last($chat) ? 'id="latest"' : '' ?>>
-                    <p class="question"><?= escape($message['question']) ?></p>
-                    <div class="answer"><strong>♥ Pet Care</strong>
-                        <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
-                        <?php if ($message['medical'] === 'rabies'): ?>
-                            <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
-                        <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
-                            <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
-                        <?php endif ?>
-                    </div>
+            </nav>
+            <?php $i = 0; foreach ($article['sections'] as $heading => $paragraph): ?>
+                <section id="section-<?= $i++ ?>"><h2><?= escape($heading) ?></h2><p><?= escape($paragraph) ?></p></section>
+            <?php endforeach ?>
+            <section><h2>Reference</h2><a href="<?= escape($article['url']) ?>" target="_blank" rel="noopener noreferrer"><?= escape($article['publisher']) ?> · <?= escape($article['title']) ?> ↗</a></section>
+        </article>
+    <?php else: ?>
+        <section aria-labelledby="topics-title">
+            <h2 id="topics-title"><?= $query === '' ? 'Pet care topics' : 'Search results' ?></h2>
+            <?php if ($visible === []): ?><p>No articles matched. Try a shorter search or another category.</p><?php endif ?>
+            <div class="cards">
+            <?php foreach ($visible as $entry): ?>
+                <article class="card <?= escape($entry['category']) ?>">
+                    <small><?= escape($entry['pet'] === 'any' ? 'Dogs & cats' : ($entry['pet'] === 'dog' ? 'Dogs' : 'Cats')) ?> · <?= escape($categories[$entry['category']]) ?></small>
+                    <h3><a href="?<?= escape(http_build_query(['article' => $entry['id'], 'category' => $category, 'q' => $query])) ?>#library"><?= escape($entry['title']) ?></a></h3>
+                    <p><?= escape($entry['note'] ?: reset($entry['sections'])) ?></p>
+                    <small><?= escape($entry['publisher']) ?></small>
                 </article>
             <?php endforeach ?>
+            </div>
         </section>
-        <?php endif ?>
-        <div class="composer">
-            <form method="post">
-                <label for="question" class="sr-only">Your question</label>
-                <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
-                <button class="send" type="submit" aria-label="Send question">↑</button>
+    <?php endif ?>
+    <footer class="credits">Photos cropped for display.
+        <?php foreach ($photos as [, , $source, $author, $licenseUrl, $license]): ?>
+            <a href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
+        <?php endforeach ?>
+    </footer>
+</main>
+<aside class="chat" id="pet-chat" aria-labelledby="chat-title">
+    <header class="chat-head"><h2 id="chat-title">Ask Pet Care</h2>
+        <?php if ($chat !== []): ?><form method="post" action="<?= escape($pageUrl) ?>"><button class="quiet" name="reset" value="1">New chat</button></form><?php endif ?>
+    </header>
+    <div class="messages" aria-label="Conversation" tabindex="0">
+        <?php if ($chat === []): ?>
+            <p>Ask about a symptom or everyday care.</p>
+            <form class="prompts" method="post" action="<?= escape($pageUrl) ?>">
+                <button name="question" value="Why is my dog vomiting?">Why is my dog vomiting?</button>
+                <button name="question" value="My cat scratches the sofa. What can I do?">Why does my cat scratch the sofa?</button>
             </form>
-            <?php if (getenv('OPENAI_API_KEY')): ?><p>Online fallback sends the current question and pet details to a search service. Leave out personal information.</p><?php endif ?>
-            <p>For guidance only. A veterinarian can diagnose illness and recommend treatment.</p>
-        </div>
-    </main>
+        <?php endif ?>
+        <?php foreach ($chat as $i => $message): ?>
+            <article <?= $i === array_key_last($chat) ? 'id="latest"' : '' ?>>
+                <p class="question"><?= escape($message['question']) ?></p>
+                <div class="answer"><strong>♥ Pet Care</strong>
+                    <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
+                    <?php if ($message['medical'] === 'rabies'): ?>
+                        <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
+                    <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
+                        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
+                    <?php endif ?>
+                </div>
+            </article>
+        <?php endforeach ?>
+    </div>
+    <div class="composer">
+        <form method="post" action="<?= escape($pageUrl) ?>">
+            <label class="sr-only" for="question">Your question</label>
+            <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
+            <button type="submit" aria-label="Send question">↑</button>
+        </form>
+        <?php if (getenv('OPENAI_API_KEY')): ?><p>Online search sends the question and pet details to a search service. Leave out personal information.</p><?php endif ?>
+        <p>Enter to send · Shift+Enter for a new line</p>
+    </div>
+</aside>
 </div>
 </body>
 </html>
