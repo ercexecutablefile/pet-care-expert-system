@@ -64,3 +64,34 @@ h1,h2,h3,p{margin-top:0}
 .faq details[open]{background:#f7f4ee}
 .faq summary{cursor:pointer;font-weight:700}
 .faq p{margin:10px 0 5px}
+
+/* Keep click feedback immediate for buttons and button-like links. */
+:is(button, .hero-action, .filters a, .contents a, .pet-photos a, .faq summary) {
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out, filter 160ms ease-out;
+}
+
+@media (hover: hover) {
+    :is(button:enabled, .hero-action, .filters a, .contents a, .pet-photos a, .faq summary):hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px #313c4c20;
+        filter: brightness(.97);
+    }
+}
+
+:is(button:enabled, .hero-action, .filters a, .contents a, .pet-photos a, .faq summary):active {
+    transform: scale(.97);
+    box-shadow: none;
+    filter: brightness(.92);
+    transition-duration: 70ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(button, .hero-action, .filters a, .contents a, .pet-photos a, .faq summary) {
+        transition: none;
+    }
+
+    :is(button:enabled, .hero-action, .filters a, .contents a, .pet-photos a, .faq summary):is(:hover, :active) {
+        transform: none;
+        transition: none;
+    }
+}
