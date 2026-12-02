@@ -104,8 +104,8 @@ $photos = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($article['title'] ?? 'Pet Care Expert System') ?></title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css">
-    <script src="chat-ui.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=reply-2">
+    <script src="chat-ui.js?v=reply-2" defer></script>
 </head>
 <body>
 <header class="top">
