@@ -15,16 +15,14 @@ If SWI-Prolog is installed somewhere other than the locations in `index.php`, se
 
 ## User’s manual
 
-1. Open **Symptom checker**.
-2. Choose **Dog** or **Cat**.
-3. Select every listed sign you observed. If you noticed a sign that is missing, select **A sign not listed here**.
-4. Select **Get recommendation**. Read the recommended next step and the reasons, if provided.
-5. Select **Clear** to start another check.
+1. Type a dog or cat question, or choose an example question.
+2. Use the arrow button to send it. Read the recommendation and the reason when a health rule matches.
+3. Ask a follow-up such as “Why is it serious?” or use **New chat** to clear the conversation.
 
-The result explains when to contact a veterinarian. A veterinarian can diagnose illness and recommend treatment.
+The chat runs locally. It answers a limited set of symptoms, behavior questions, and everyday care topics. A veterinarian can diagnose illness and recommend treatment.
 
 ## How the rules work
 
-PHP validates the selected values and passes them as arguments to SWI-Prolog. The facts in `rules.pl` assign an urgency level to each supported sign. The assessment rule selects the highest urgency level, collects the reasons at that level, and returns a JSON result.
+PHP recognizes supported words and phrases and passes symptom codes to SWI-Prolog. Prolog returns the most urgent matching recommendation and its reasons. The current conversation is kept in the PHP session.
 
 Veterinary reference: [Merck Veterinary Manual — When to See a Veterinarian](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian).
