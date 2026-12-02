@@ -102,3 +102,13 @@ h1,h2,h3,p{margin-top:0}
 .thinking i:nth-child(3){animation-delay:240ms}
 @keyframes thinking-dot{from{opacity:.4;transform:translateY(0)}to{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.thinking i{animation:none}}
+
+.messages{position:relative}
+.thinking{padding:8px 10px;background:#e5ecf0;border-radius:10px;width:fit-content;font-weight:600}
+.reply-enter{animation:pet-care-reply-in 420ms ease-out both}
+@keyframes pet-care-reply-in{
+    from{opacity:0;transform:translateY(7px)}
+    to{opacity:1;transform:translateY(0)}
+}
+.composer button:disabled{opacity:.55;cursor:wait}
+@media(prefers-reduced-motion:reduce){.reply-enter{animation:none}}
