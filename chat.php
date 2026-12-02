@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/care-model.php';
+require_once __DIR__ . '/online-search.php';
 
 function rabiesReply(bool $green, bool $vomiting, ?array $assessment): string
 {
@@ -73,6 +74,26 @@ function chatReply(string $question, array &$context): array
     $green = $matches('\bgreen\b');
     $rabies = $matches('\b(?:rabies|rabbies|rabiez|rabid)\b');
     $vomiting = in_array('digestion', $signs, true) || in_array('digestion', $context['signs'] ?? [], true);
+    $onset = $matches('^(?:since )?(?:this morning|this afternoon|this evening|last night|yesterday|today|[0-9]+ (?:hours?|days?|minutes?) ago)[.! ]*$');
+    $frequency = $matches('^(?:only )?(?:once|twice|three times|[1-9][0-9]* times)[.! ]*$');
+    if (isset($context['assessment']) && ($onset || $frequency)) {
+        $detail = rtrim($text, '.! ');
+        $context[$onset ? 'onset' : 'frequency'] = $detail;
+        if ($vomiting && $frequency && !in_array($detail, ['once', 'only once', '1 times', 'only 1 times'], true)) {
+            $signs[] = 'repeated_digestion';
+        } elseif ($context['assessment']['priority'] === 3) {
+            return [formatAssessment($context['assessment']) . "\n\nShare that detail with the emergency clinic when you call.", true];
+        } elseif ($vomiting) {
+            $next = isset($context['frequency'])
+                ? 'Is your pet keeping water down, and are they acting like themselves?'
+                : 'How many times has your pet vomited since then, and can they keep water down?';
+            $summary = $onset ? "Thanks, that tells me when it started: $detail." : "Thanks, you said it happened $detail.";
+            return ["$summary Tell the veterinarian when it started and how often it happened. Contact the clinic today for advice. If the vomiting keeps happening, seek urgent veterinary care.\n\n$next", true];
+        } else {
+            return ["Thanks, I’ve noted that detail. " . $context['assessment']['advice'] . "\n\nHas anything else changed since you first noticed it?", true];
+        }
+    }
+
     if ($vomiting && ($signs === [] || in_array('digestion', $signs, true)) && $matches('\b(?:twice|three times|multiple times|several times|again|keeps happening)\b')) {
         $signs[] = 'repeated_digestion';
     }
@@ -93,6 +114,19 @@ function chatReply(string $question, array &$context): array
     }
     if ($green && $vomiting && isset($context['assessment'])) {
         return [detailedHealthReply($context['assessment'], ['digestion'], true), true];
+    }
+    if (($context['assessment']['priority'] ?? null) === 3 && $matches('\b(?:treatment|treat|cure|medicine|medication|search online)\b')) {
+        return [detailedHealthReply($context['assessment'], $context['signs'] ?? [], false), true];
+    }
+    if (($context['assessment']['priority'] ?? null) !== 3 && $matches('\b(?:treatment|treat|cure|medicine|medication|search online)\b')) {
+        $online = searchVeterinaryWeb($question, $context);
+        if ($online !== null) {
+            return $online;
+        }
+        if ($vomiting && $pet === 'dog') {
+            $answer = 'Treatment depends on what is causing the vomiting. A veterinarian may examine your dog, run tests or take X-rays, and provide fluids or medication when appropriate. Contact the clinic to discuss your dog’s symptoms before giving medicine at home.';
+            return [$answer, 'reference', [['end' => mb_strlen($answer, 'UTF-8'), 'url' => 'https://www.merckvetmanual.com/dog-owners/digestive-disorders-of-dogs/vomiting-in-dogs', 'title' => 'Merck Veterinary Manual · Vomiting in Dogs']]];
+        }
     }
     if (isset($context['assessment']) && $matches('^(?:why[.!? ]*$|why (?:is it|is that|so urgent|do i need)|is (?:it|that) (?:bad|serious|urgent)|can (?:i|it) wait|what (?:do i do|should i do|now))')) {
         $result = $context['assessment'];
@@ -121,6 +155,11 @@ function chatReply(string $question, array &$context): array
         }
         return ['Is this for a dog or a cat? I can suggest a game for either.', false];
     }
+    $online = searchVeterinaryWeb($question, $context);
+    if ($online !== null) {
+        return $online;
+    }
+
     return ["I don’t have a reliable answer for that question yet. I can help with common signs like vomiting, itching, trouble breathing, or changes in appetite, plus basic play, training, and scratching questions.\n\nIf your pet is unwell, tell me whether it’s a dog or cat, what you observed, and when it started. If you’re worried about a new or worsening sign, contact a veterinarian.", false];
 }
 
