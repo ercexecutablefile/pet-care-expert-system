@@ -55,9 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $question = trim($_POST['question']);
         if ($question !== '' && strlen($question) <= 4000) {
             $context = $_SESSION['context'] ?? [];
-            [$answer, $medical] = chatReply($question, $context);
+            $reply = chatReply($question, $context);
+            [$answer, $medical] = $reply;
+            $citations = $reply[2] ?? [];
             $_SESSION['context'] = $context;
-            $_SESSION['chat'][] = compact('question', 'answer', 'medical');
+            $_SESSION['chat'][] = compact('question', 'answer', 'medical', 'citations');
             $_SESSION['chat'] = array_slice($_SESSION['chat'], -20);
         }
     }
@@ -103,10 +105,10 @@ $prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 
                 <article <?= $i === array_key_last($chat) ? 'id="latest"' : '' ?>>
                     <p class="question"><?= escape($message['question']) ?></p>
                     <div class="answer"><strong>♥ Pet Care</strong>
-                        <p><?= nl2br(escape($message['answer'])) ?></p>
+                        <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
                         <?php if ($message['medical'] === 'rabies'): ?>
                             <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
-                        <?php elseif ($message['medical']): ?>
+                        <?php elseif ($message['medical'] === true): ?>
                             <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
                         <?php endif ?>
                     </div>
@@ -120,6 +122,7 @@ $prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 
                 <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
                 <button class="send" type="submit" aria-label="Send question">↑</button>
             </form>
+            <?php if (getenv('OPENAI_API_KEY')): ?><p>Online fallback sends the current question and pet details to a search service. Leave out personal information.</p><?php endif ?>
             <p>For guidance only. A veterinarian can diagnose illness and recommend treatment.</p>
         </div>
     </main>
