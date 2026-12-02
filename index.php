@@ -1,28 +1,6 @@
 <?php
 declare(strict_types=1);
 
-$groups = [
-    'Urgent signs' => [
-        'breathing' => 'Trouble breathing',
-        'collapse' => 'Collapse or loss of consciousness',
-        'seizure' => 'Seizure',
-        'bleeding' => 'Heavy bleeding',
-        'urine' => 'Straining with little or no urine',
-        'poison' => 'Possible poisoning',
-    ],
-    'Other signs' => [
-        'digestion' => 'Vomiting or diarrhea for more than 24 hours',
-        'cough' => 'Persistent coughing or sneezing',
-        'appetite' => 'Reduced appetite',
-        'itching' => 'Persistent itching or scratching',
-        'other' => 'A sign not listed here',
-    ],
-];
-$pet = '';
-$selected = [];
-$result = null;
-$error = '';
-
 function escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -68,27 +46,27 @@ function assess(string $pet, array $signs): ?array
     return is_array($data) ? $data : null;
 }
 
+require __DIR__ . '/chat.php';
+session_start();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $allowedSigns = $groups['Urgent signs'] + $groups['Other signs'];
-    $petInput = $_POST['pet'] ?? '';
-    $signInput = $_POST['signs'] ?? [];
-    $pet = in_array($petInput, ['dog', 'cat'], true) ? $petInput : '';
-    if (is_array($signInput)) {
-        foreach ($signInput as $sign) {
-            if (is_string($sign) && isset($allowedSigns[$sign])) {
-                $selected[$sign] = $sign;
-            }
+    if (isset($_POST['reset'])) {
+        unset($_SESSION['chat'], $_SESSION['context']);
+    } elseif (isset($_POST['question']) && is_string($_POST['question'])) {
+        $question = trim($_POST['question']);
+        if ($question !== '' && strlen($question) <= 4000) {
+            $context = $_SESSION['context'] ?? [];
+            [$answer, $medical] = chatReply($question, $context);
+            $_SESSION['context'] = $context;
+            $_SESSION['chat'][] = compact('question', 'answer', 'medical');
+            $_SESSION['chat'] = array_slice($_SESSION['chat'], -20);
         }
     }
-    if ($pet === '' || $selected === []) {
-        $error = 'Choose a dog or cat and select at least one sign.';
-    } else {
-        $result = assess($pet, array_values($selected));
-        if ($result === null) {
-            $error = 'The checker is unavailable. Contact a veterinarian for guidance.';
-        }
-    }
+    header('Location: ./#latest', true, 303);
+    exit;
 }
+$chat = $_SESSION['chat'] ?? [];
+session_write_close();
+$prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 'Why does my cat scratch the sofa?', 'How do I teach my dog to sit?'];
 ?>
 <!doctype html>
 <html lang="en">
@@ -99,70 +77,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top wrap">
-    <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care Expert System</a>
-    <nav aria-label="Main navigation"><a href="#check">Symptom checker</a><a href="#about">About</a></nav>
-</header>
-<main class="wrap">
-<section class="hero">
-    <div class="intro">
-        <h1>What’s wrong<br>with <em>your pet?</em></h1>
-        <p>Choose your pet and the signs you’ve noticed. Get a recommended next step and see why it was suggested.</p>
-        <a class="button" href="#check">Check symptoms <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="illustration" aria-hidden="true">
-        <span class="sparkle first">✦</span><span class="sparkle second">✧</span>
-        <span class="animal dog">🐶</span><span class="animal cat">🐱</span>
-        <span class="heart">♥</span>
-    </div>
-</section>
-<aside class="notice"><strong>Urgent signs?</strong> If your pet is struggling to breathe, has collapsed, or is bleeding heavily, seek emergency veterinary care now.</aside>
-<div class="workspace" id="check">
-<form class="card form" method="post" action="#result">
-    <h2>Symptom checker</h2>
-    <fieldset>
-        <legend>Which pet needs help?</legend>
-        <div class="pets">
-        <?php foreach (['dog' => '🐶', 'cat' => '🐱'] as $value => $icon): ?>
-            <label><input type="radio" required name="pet" value="<?= escape($value) ?>" <?= $pet === $value ? 'checked' : '' ?>><span aria-hidden="true"><?= escape($icon) ?></span> <?= escape(ucfirst($value)) ?></label>
-        <?php endforeach ?>
-        </div>
-    </fieldset>
-    <?php foreach ($groups as $label => $signs): ?>
-        <fieldset>
-            <legend><?= escape($label) ?></legend>
-            <div class="signs">
-            <?php foreach ($signs as $value => $text): ?>
-                <label><input type="checkbox" name="signs[]" value="<?= escape($value) ?>" <?= isset($selected[$value]) ? 'checked' : '' ?>> <?= escape($text) ?></label>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care</a>
+        <form method="post"><button class="new" name="reset" value="1">＋ New chat</button></form>
+        <p>Ask about your dog or cat. Follow up in the same chat, or start a new one for another pet.</p>
+        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Veterinary reference ↗</a>
+    </aside>
+    <main>
+        <header>Pet Care Expert System</header>
+        <?php if ($chat === []): ?>
+        <section class="welcome" id="latest">
+            <span class="mark" aria-hidden="true">♥</span>
+            <h1>What’s on your pet’s mind?</h1>
+            <p>Ask about a symptom, a behavior, or everyday care.</p>
+            <form class="prompts" method="post" aria-label="Example questions">
+                <?php foreach ($prompts as $prompt): ?>
+                    <button name="question" value="<?= escape($prompt) ?>"><?= escape($prompt) ?> <span aria-hidden="true">↗</span></button>
+                <?php endforeach ?>
+            </form>
+        </section>
+        <?php else: ?>
+        <section class="messages" aria-label="Conversation">
+            <?php foreach ($chat as $i => $message): ?>
+                <article <?= $i === array_key_last($chat) ? 'id="latest"' : '' ?>>
+                    <p class="question"><?= escape($message['question']) ?></p>
+                    <div class="answer"><strong>♥ Pet Care</strong>
+                        <p><?= nl2br(escape($message['answer'])) ?></p>
+                        <?php if ($message['medical']): ?>
+                            <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
+                        <?php endif ?>
+                    </div>
+                </article>
             <?php endforeach ?>
-            </div>
-        </fieldset>
-    <?php endforeach ?>
-    <div class="actions"><button class="button">Get recommendation</button><a href="./#check">Clear</a></div>
-</form>
-<section class="card result" id="result" aria-label="Recommendation">
-    <h2>Recommended next step</h2>
-    <?php if ($error !== ''): ?>
-        <p class="error" role="alert"><?= escape($error) ?></p>
-    <?php elseif ($result !== null): ?>
-        <h3 class="priority level-<?= (int) $result['priority'] ?>"><?= escape($result['title']) ?></h3>
-        <p><?= escape($result['advice']) ?></p>
-        <?php if ($result['reasons'] !== []): ?>
-            <h3>Why this was suggested</h3>
-            <ul><?php foreach ($result['reasons'] as $reason): ?><li><?= escape($reason) ?></li><?php endforeach ?></ul>
+        </section>
         <?php endif ?>
-    <?php else: ?>
-        <p>Your recommendation will appear here after you select your pet’s symptoms.</p>
-    <?php endif ?>
-    <p class="boundary">For guidance only. A veterinarian can examine your pet, diagnose the problem, and recommend treatment.</p>
-</section>
+        <div class="composer">
+            <form method="post">
+                <label for="question" class="sr-only">Your question</label>
+                <textarea id="question" name="question" required maxlength="1000" rows="2" placeholder="Ask about your dog or cat…"></textarea>
+                <button class="send" type="submit" aria-label="Send question">↑</button>
+            </form>
+            <p>For guidance only. A veterinarian can diagnose illness and recommend treatment.</p>
+        </div>
+    </main>
 </div>
-<section class="card about" id="about">
-    <h2>How it works</h2>
-    <p>SWI-Prolog checks your selected signs against veterinary guidance. When several signs match, the most urgent one determines the recommendation.</p>
-    <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Source: Merck Veterinary Manual</a>
-</section>
-</main>
-<footer class="wrap">IT405 Logic Programming</footer>
 </body>
 </html>
