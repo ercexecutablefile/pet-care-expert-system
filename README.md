@@ -67,6 +67,6 @@ The offline conversation classifier recognizes greetings, thanks, uncertainty, a
 
 ## Online deployment
 
-The Render Blueprint runs Apache, PHP, and SWI-Prolog in Docker. The build imports `datasets/pet-care.json` into a bundled SQLite database. To add or update knowledge, edit the JSON dataset and redeploy.
+The Render Blueprint runs Apache, PHP, and SWI-Prolog in Docker. Render reads published entries from the Supabase `pet_care_knowledge` table. The Blueprint configures the project URL and a read-only publishable key. The Docker build also imports `datasets/pet-care.json` into SQLite so the catalog stays available if the remote table is unavailable. When updating knowledge, keep the Supabase table and the versioned dataset in sync.
 
 On XAMPP, enable PHP's `pdo_sqlite` extension. The site loads the JSON dataset into SQLite in memory when the bundled database file is absent. Chat sessions are separate from the knowledge database.

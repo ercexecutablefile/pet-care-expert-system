@@ -25,6 +25,11 @@ function veterinaryLibrary(): array
         return $entries;
     }
 
+    $remote = supabaseVeterinaryEntries();
+    if ($remote !== []) {
+        return $entries = $remote;
+    }
+
     $path = __DIR__ . '/../datasets/pet-care.sqlite';
     if (is_file($path)) {
         $database = new PDO('sqlite:' . $path);
@@ -39,6 +44,31 @@ function veterinaryLibrary(): array
         static fn(string $entry): array => json_decode($entry, true, 512, JSON_THROW_ON_ERROR),
         $records->fetchAll(PDO::FETCH_COLUMN)
     );
+}
+
+function supabaseVeterinaryEntries(): array
+{
+    $url = getenv('SUPABASE_URL');
+    $key = getenv('SUPABASE_PUBLISHABLE_KEY');
+    if (!$url || !$key || !function_exists('curl_init')) {
+        return [];
+    }
+
+    $request = curl_init(rtrim($url, '/') . '/rest/v1/pet_care_knowledge?select=entry&order=id.asc');
+    curl_setopt_array($request, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT_MS => 1500,
+        CURLOPT_TIMEOUT_MS => 3000,
+        CURLOPT_HTTPHEADER => ['apikey: ' . $key, 'Accept: application/json'],
+    ]);
+    $body = curl_exec($request);
+    if (!is_string($body) || curl_getinfo($request, CURLINFO_RESPONSE_CODE) !== 200) {
+        error_log('Pet Care could not read the Supabase knowledge table.');
+        return [];
+    }
+
+    $rows = json_decode($body, true);
+    return is_array($rows) ? array_column($rows, 'entry') : [];
 }
 
 function matchingVeterinaryReferences(string $question, array $context, bool $includeSigns): array
