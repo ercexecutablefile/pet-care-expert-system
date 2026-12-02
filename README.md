@@ -42,3 +42,7 @@ The classifier selects from curated replies. It does not handle medical decision
 The website can remain on XAMPP while the server searches the web. Enable PHP cURL and mbstring. Set OPENAI_API_KEY in the environment that starts Apache, then restart Apache so PHP can read it. Optional PET_CARE_SEARCH_MODEL overrides the default gpt-5-mini. Keep the key outside htdocs and Git. Web search requires internet access and a billed OpenAI API project.
 
 Unmatched questions and eligible treatment follow-ups use the Responses API with live search limited to veterinary and public-health sites. The app displays clickable citations from the search results. It sends the current question and structured pet details. Ask users to leave out personal information. Emergency Prolog responses and supported short follow-ups stay available offline. When a cited answer is unavailable, the app returns local guidance.
+
+## Veterinary reference library
+
+The sidebar lists the curated articles. Each entry records its source URL, relevant species, matching phrases or Prolog symptom codes, and a short summary where appropriate. Supported questions can use these summaries without live search, and the conversation links to the matching articles.
