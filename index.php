@@ -149,7 +149,7 @@ $photos = [
             <?php $i = 0; foreach ($article['sections'] as $heading => $paragraph): ?>
                 <section id="section-<?= $i++ ?>"><h2><?= escape($heading) ?></h2><p><?= escape($paragraph) ?></p></section>
             <?php endforeach ?>
-            <section><h2>Reference</h2><a href="<?= escape($article['url']) ?>"><?= escape($article['publisher']) ?> · <?= escape($article['title']) ?> ↗</a></section>
+            <section><h2>Reference</h2><a href="<?= escape($article['url']) ?>" target="_blank" rel="noopener noreferrer"><?= escape($article['publisher']) ?> · <?= escape($article['title']) ?> ↗</a></section>
         </article>
     <?php else: ?>
         <section aria-labelledby="topics-title">
@@ -159,7 +159,7 @@ $photos = [
             <?php foreach ($visible as $entry): ?>
                 <article class="card <?= escape($entry['category']) ?>">
                     <small><?= escape($entry['pet'] === 'any' ? 'Dogs & cats' : ($entry['pet'] === 'dog' ? 'Dogs' : 'Cats')) ?> · <?= escape($categories[$entry['category']]) ?></small>
-                    <h3><a target="_blank" rel="noopener noreferrer" href="?<?= escape(http_build_query(['article' => $entry['id'], 'category' => $category, 'q' => $query])) ?>#library"><?= escape($entry['title']) ?></a></h3>
+                    <h3><a href="?<?= escape(http_build_query(['article' => $entry['id'], 'category' => $category, 'q' => $query])) ?>#library"><?= escape($entry['title']) ?></a></h3>
                     <p><?= escape($entry['note'] ?: reset($entry['sections'])) ?></p>
                     <small><?= escape($entry['publisher']) ?></small>
                 </article>
@@ -179,14 +179,14 @@ $photos = [
             $faq = $articles[$faqId]; ?>
             <details><summary><?= escape($question) ?></summary>
                 <p><?= escape(implode(' ', $faq['sections'])) ?></p>
-                <a target="_blank" rel="noopener noreferrer" href="?article=<?= escape($faqId) ?>#library">Read the guide and source ↗</a>
+                <a href="?article=<?= escape($faqId) ?>#library">Read the guide and source ↗</a>
             </details>
         <?php endforeach ?>
     </section>
     <?php endif ?>
     <footer class="credits">Photos cropped for display.
         <?php foreach ($photos as [, , $source, $author, $licenseUrl, $license]): ?>
-            <a href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
+            <a href="<?= escape($source) ?>" target="_blank" rel="noopener noreferrer"><?= escape($author) ?></a> (<a href="<?= escape($licenseUrl) ?>" target="_blank" rel="noopener noreferrer"><?= escape($license) ?></a>)
         <?php endforeach ?>
     </footer>
 </main>
@@ -208,9 +208,9 @@ $photos = [
                 <div class="answer"><strong>♥ Pet Care</strong>
                     <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
                     <?php if ($message['medical'] === 'rabies'): ?>
-                        <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
+                        <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/" target="_blank" rel="noopener noreferrer">WHO rabies guidance</a>
                     <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
-                        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
+                        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian" target="_blank" rel="noopener noreferrer">Merck Veterinary Manual</a>
                     <?php endif ?>
                 </div>
             </article>
