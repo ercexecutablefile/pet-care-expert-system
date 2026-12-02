@@ -1,0 +1,3 @@
+<Files "rules.pl">
+    Require all denied
+</Files>
