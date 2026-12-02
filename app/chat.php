@@ -214,6 +214,14 @@ function chatReply(string $question, array &$context, array $recent = []): array
         return ["You're welcome. If you have another question about your pet, tell me what you'd like to go over.", false];
     }
 
+    $references = matchingVeterinaryReferences($question, $context, false);
+    foreach ($references as $reference) {
+        if ($reference['topic'] === 'Vaccinations' && $reference['note'] !== '') {
+            $note = $reference['note'];
+            return [$note, 'reference', [referenceLink($reference, mb_strlen($note, 'UTF-8'))]];
+        }
+    }
+
     $topic = predictCareTopic($text);
     if (($context['waiting_for_pet'] ?? false) && ($dog xor $cat) && preg_match('/^(?:(?:a|my) )?(?:dog|cat|puppy|kitten)[.! ]*$/i', $text)) {
         $topic = 'play';
@@ -239,13 +247,15 @@ function chatReply(string $question, array &$context, array $recent = []): array
         }
         return ['Is this for a dog or a cat? I can suggest a game for either.', false];
     }
-    foreach (matchingVeterinaryReferences($question, $context, false) as $reference) {
+
+
+
+    foreach ($references as $reference) {
         if ($reference['note'] !== '') {
             $note = $reference['note'];
             return [$note, 'reference', [referenceLink($reference, mb_strlen($note, 'UTF-8'))]];
         }
     }
-
 
     if (isset($context['assessment'])) {
         return ["I want to make sure I understand the update about your pet. Did the original sign change, or did you notice something new?", true];

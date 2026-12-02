@@ -159,15 +159,16 @@
         "topic": "Vaccinations",
         "pet": "any",
         "category": "prevention",
-        "match": "\\b(?:vaccin\\w*|booster shots?)\\b",
+        "match": "\\b(?:vaccin\\w*|immuni[sz]\\w*|booster(?: shots?)?|(?:first|initial|core|puppy|kitten) shots?|shots? (?:schedule|for (?:puppies|kittens))|(?:pupp(?:y|ies)|kittens?)\\b.{0,45}\\bshots?)\\b",
         "signs": [],
-        "publisher": "AVMA",
-        "title": "Vaccinating Your Pet",
-        "url": "https://avma.org/resources-tools/pet-owners/petcare/vaccinations",
-        "note": "Vaccination helps protect pets against serious infectious diseases. Bring your pet’s vaccine record. The veterinarian can recommend vaccines and timing based on age, health, and exposure risk.",
+        "publisher": "World Small Animal Veterinary Association",
+        "title": "2024 Guidelines for the Vaccination of Dogs and Cats",
+        "url": "https://wsava.org/wp-content/uploads/2024/04/WSAVA-Vaccination-guidelines-2024.pdf#page=22",
+        "note": "Puppies and kittens usually start their core vaccinations at 6 to 8 weeks of age. They generally receive follow-up doses every 3 to 4 weeks until they are at least 16 weeks old. Rabies vaccination follows a separate schedule based on local requirements and the vaccine used. Ask your veterinarian to confirm the dates for your pet.",
         "sections": {
-            "Why vaccines matter": "Vaccination helps protect pets against serious infectious diseases.",
-            "Planning with your vet": "Bring your pet’s vaccine record. The veterinarian can recommend vaccines and timing based on age, health, and exposure risk."
+            "First doses": "Puppies and kittens typically begin their core vaccine series at 6 to 8 weeks old.",
+            "Follow-up doses": "In a home setting, doses are typically repeated every 3 to 4 weeks until at least 16 weeks of age.",
+            "Planning with your vet": "Bring any vaccination records. Your veterinarian can tailor the schedule to your pet and confirm when rabies and any other vaccines are due."
         }
     },
     {
