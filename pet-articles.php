@@ -7,12 +7,12 @@ function petArticles(): array
     foreach (veterinaryLibrary() as $entry) {
         $id = strtolower(preg_replace('/[^a-zA-Z]+/', '-', $entry['topic'])) . '-' . $entry['pet'];
         $entry['id'] = $id;
-        $entry['category'] = match ($entry['topic']) {
+        $entry['category'] ??= match ($entry['topic']) {
             'Urgent signs', 'Emergency first aid', 'Rabies exposure' => 'emergency',
             'Scratching furniture', 'Routine checkups' => 'care',
             default => 'health',
         };
-        $entry['sections'] = match ($entry['topic']) {
+        $entry['sections'] ??= match ($entry['topic']) {
             'Urgent signs' => [
                 'When to act' => 'Seek emergency veterinary care for trouble breathing, heavy bleeding, collapse, seizures, or straining without passing urine.',
                 'What to tell the clinic' => 'Describe when it started, how signs changed, and any recent injuries or possible exposures.',
