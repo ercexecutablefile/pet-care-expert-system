@@ -104,7 +104,9 @@ $prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 
                     <p class="question"><?= escape($message['question']) ?></p>
                     <div class="answer"><strong>♥ Pet Care</strong>
                         <p><?= nl2br(escape($message['answer'])) ?></p>
-                        <?php if ($message['medical']): ?>
+                        <?php if ($message['medical'] === 'rabies'): ?>
+                            <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
+                        <?php elseif ($message['medical']): ?>
                             <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
                         <?php endif ?>
                     </div>
