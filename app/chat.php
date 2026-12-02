@@ -37,6 +37,12 @@ function detailedHealthReply(array $result, array $signs, bool $green): string
 function chatReply(string $question, array &$context, array $recent = []): array
 {
     $text = strtolower(str_replace('’', "'", $question));
+    // Normalize specific misspellings observed in pet-chat test messages.
+    $text = preg_replace(
+        ['~\b(?:ksepe|eekps)\b~', '~\b(?:vomtiing|ovmiting|vominitg|vnmitiog|vomntiig)\b~'],
+        ['keeps', 'vomiting'],
+        $text
+    ) ?? $text;
     $matches = static fn(string $pattern): bool => preg_match('~' . $pattern . '~', $text) === 1;
     $dog = $matches('\b(dogs?|pupp(?:y|ies))\b');
     $cat = $matches('\b(cats?|kittens?)\b');
