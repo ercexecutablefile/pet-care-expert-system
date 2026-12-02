@@ -88,7 +88,7 @@ function renderCitedReply(string $answer, array $citations): string
     foreach ($citations as $citation) {
         $end = $citation['end'];
         $html .= nl2br(escape(mb_substr($answer, $offset, $end - $offset, 'UTF-8')));
-        $html .= ' <a href="' . escape($citation['url']) . '" target="_blank" rel="noopener noreferrer">'
+        $html .= ' <a href="' . escape($citation['url']) . '">'
             . escape($citation['title']) . ' ↗</a>';
         $offset = $end;
     }
