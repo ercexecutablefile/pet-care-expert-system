@@ -1,6 +1,38 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/care-model.php';
+
+function rabiesReply(bool $green, bool $vomiting, ?array $assessment): string
+{
+    $opening = $green
+        ? 'Green vomit alone cannot tell you whether your pet has rabies. The color is less useful than knowing how often your pet vomited, what else changed, and whether there was a possible exposure.'
+        : 'Rabies risk is assessed from possible exposure and a professional evaluation. A chat cannot determine whether a dog or cat has rabies.';
+    $petCare = $assessment !== null && $assessment['priority'] === 3
+        ? formatAssessment($assessment)
+        : ($vomiting ? 'Call your veterinarian today. Tell them when the vomiting started, how many times it happened, and whether your pet is keeping water down. Seek emergency veterinary care if the vomiting keeps happening.' : 'If your pet may have been bitten by a potentially rabid animal, call your veterinarian promptly and avoid handling its mouth or saliva.');
+    return "$opening\n\n$petCare\n\nIf a person was bitten or scratched by a potentially rabid animal, or its saliva touched broken skin, eyes, or mouth, seek urgent medical assessment. Wash any wound with soap and running water for at least 15 minutes.\n\nWas there a bite or other possible exposure, or are you mainly concerned because of the vomit color?";
+}
+
+function detailedHealthReply(array $result, array $signs, bool $green): string
+{
+    $reply = formatAssessment($result);
+    if ($result['priority'] === 3) {
+        return $reply . "\n\nWhen you call the clinic, share when the signs started and any possible exposure to something your pet ate. Get help now rather than waiting for another chat reply.";
+    }
+    if (in_array('digestion', $signs, true)) {
+        $detail = $green
+            ? 'Mention that the vomit was green when you call. Color alone cannot identify the cause.'
+            : 'Vomiting can happen with a stomach upset, something your pet ate, or another illness. The timing and pattern can help the vet decide what to check.';
+        return "$reply\n\n$detail Note when it started, how many times it happened, and whether your pet is drinking and behaving normally. Repeated vomiting needs urgent veterinary attention.\n\nHow many times has your pet vomited, and when did it start?";
+    }
+    if (in_array('itching', $signs, true)) {
+        return "$reply\n\nNotice where your pet scratches most and whether you see redness, hair loss, or changes in the skin. Mention any recent changes in shampoo, bedding, or flea prevention when you call.\n\nWhere is your pet scratching, and how long has it been happening?";
+    }
+    return "$reply\n\nWhen you call, mention your pet’s age, when you first noticed the change, and any other symptoms. These details help the clinic decide how soon your pet should be examined.\n\nWhen did you first notice it, and has it changed since then?";
+}
+
+
 function chatReply(string $question, array &$context): array
 {
     $text = strtolower(str_replace('’', "'", $question));
@@ -38,6 +70,12 @@ function chatReply(string $question, array &$context): array
         $signs[] = 'no_intake';
     }
     $pet = $context['pet'] ?? 'unknown';
+    $green = $matches('\bgreen\b');
+    $rabies = $matches('\b(?:rabies|rabbies|rabiez|rabid)\b');
+    $vomiting = in_array('digestion', $signs, true) || in_array('digestion', $context['signs'] ?? [], true);
+    if ($vomiting && ($signs === [] || in_array('digestion', $signs, true)) && $matches('\b(?:twice|three times|multiple times|several times|again|keeps happening)\b')) {
+        $signs[] = 'repeated_digestion';
+    }
 
     if ($signs !== []) {
         $result = assess($pet, $signs);
@@ -45,19 +83,36 @@ function chatReply(string $question, array &$context): array
             return ['I couldn’t reach the rule engine. Contact a veterinarian for guidance. If your pet may be in immediate danger, seek emergency veterinary care now.', true];
         }
         $context['assessment'] = $result;
-        return [formatAssessment($result), true];
+        $context['signs'] = $signs;
+        return $rabies
+            ? [rabiesReply($green, $vomiting, $result), 'rabies']
+            : [detailedHealthReply($result, $signs, $green), true];
     }
-    if (isset($context['assessment']) && $matches('^(?:why\b|is (?:it|that) (?:bad|serious|urgent)|can (?:i|it) wait|what (?:do i do|should i do|now))')) {
-        return [formatAssessment($context['assessment']), true];
+    if ($rabies) {
+        return [rabiesReply($green, $vomiting, $context['assessment'] ?? null), 'rabies'];
+    }
+    if ($green && $vomiting && isset($context['assessment'])) {
+        return [detailedHealthReply($context['assessment'], ['digestion'], true), true];
+    }
+    if (isset($context['assessment']) && $matches('^(?:why[.!? ]*$|why (?:is it|is that|so urgent|do i need)|is (?:it|that) (?:bad|serious|urgent)|can (?:i|it) wait|what (?:do i do|should i do|now))')) {
+        $result = $context['assessment'];
+        $reason = implode(' ', $result['reasons']);
+        return ["The recommendation comes from the signs you described. $reason\n\n{$result['advice']}\n\nTell the clinic when the signs began and whether they are getting worse.", true];
     }
 
-    if ($matches('\b(?:sofa|couch|furniture|scratching post)\b') && ($pet === 'cat' || $matches('\bscratch\w*\b'))) {
+    $topic = predictCareTopic($text);
+    if (($topic === 'grooming' || $matches('\b(?:groom\w*|shedd\w*|brush\w*)\b')) && $pet !== 'unknown') {
+        return ["Start with short brushing sessions when your pet is relaxed. Use a brush suited to their coat, work gently in the direction the hair grows, and pause if they pull away. Reward calm behavior so brushing becomes part of a routine.\n\nIf the coat is tightly matted or the skin looks irritated, ask a groomer or veterinarian for help before trying to remove the mats yourself.\n\nIs your pet shedding, getting tangles, or uncomfortable when you brush a particular area?", false];
+    }
+
+
+    if (($topic === 'scratching' || $matches('\b(?:sofa|couch|furniture|scratching post)\b')) && ($pet === 'cat' || $matches('\bscratch\w*\b'))) {
         return ["Scratching is a normal cat behavior. It helps cats stretch and mark their space.\n\nTry putting a sturdy scratching post next to the spot your cat uses. Offer a horizontal scratcher too if they prefer scratching flat surfaces, and reward them when they use it.", false];
     }
-    if ($matches('\b(?:train\w*|teach|sit|reward\w*)\b') && $pet === 'dog') {
+    if (($topic === 'training' || $matches('\b(?:train\w*|teach|sit|reward\w*)\b')) && $pet === 'dog') {
         return ["For a cue like “sit,” reward your dog as soon as they sit. Start somewhere quiet with short practice sessions, then try the same cue with more distractions once it’s familiar.\n\nWhat would you like to teach your dog?", false];
     }
-    if ($matches('\b(?:play\w*|bored\w*|enrichment|toys?)\b')) {
+    if ($topic === 'play' || $matches('\b(?:play\w*|bored\w*|enrichment|toys?)\b')) {
         if ($pet === 'cat') {
             return ["Try playing with a wand toy and moving it like prey so your cat can stalk, chase, and pounce. Give them chances to catch it, then put the toy away when play ends.", false];
         }
