@@ -50,7 +50,7 @@ require __DIR__ . '/chat.php';
 require __DIR__ . '/pet-articles.php';
 $articles = petArticles();
 $category = $_GET['category'] ?? 'all';
-$categories = ['all' => 'All topics', 'dog' => 'Dogs', 'cat' => 'Cats', 'health' => 'Symptoms', 'care' => 'Everyday care', 'emergency' => 'Emergencies'];
+$categories = ['all' => 'All topics', 'dog' => 'Dogs', 'cat' => 'Cats', 'health' => 'Symptoms', 'care' => 'Everyday care', 'prevention' => 'Prevention', 'emergency' => 'Emergencies'];
 if (!is_string($category) || !isset($categories[$category])) {
     $category = 'all';
 }
@@ -109,13 +109,13 @@ $photos = [
 <body>
 <header class="top">
     <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care Expert System</a>
-    <nav aria-label="Main navigation"><a href="./#library">Pet library</a><a href="#pet-chat">Ask Pet Care</a></nav>
+    <nav aria-label="Main navigation"><a href="./#library">Pet library</a><a href="./#faq">FAQ</a><a href="#pet-chat">Ask Pet Care</a></nav>
 </header>
 <div class="shell">
 <main id="library">
     <?php if ($article === null): ?>
     <section class="hero">
-        <div><h1>Pet care<br><em>starts here.</em></h1><p>Explore veterinary guides for dogs and cats, from everyday care to signs that need attention.</p></div>
+        <div><h1>Pet care<br><em>starts here.</em></h1><p>Find reliable guidance on symptoms, prevention, and daily care for dogs and cats.</p><a class="hero-action" href="#topic-search">Browse care guides ↓</a></div>
         <div class="pet-photos">
             <?php foreach ($photos as $pet => [$src, $alt]): ?>
                 <a href="?category=<?= escape($pet) ?>#library"><img src="<?= escape($src) ?>" alt="<?= escape($alt) ?>" width="180" height="150"><span><?= $pet === 'dog' ? 'Dogs' : 'Cats' ?></span></a>
@@ -123,7 +123,7 @@ $photos = [
         </div>
     </section>
     <?php endif ?>
-    <div class="library-tools">
+    <div class="library-tools" id="topic-search">
         <form action="./#library" method="get" class="search">
             <input type="hidden" name="category" value="<?= escape($category) ?>">
             <label class="sr-only" for="search">Search pet care articles</label>
@@ -165,6 +165,23 @@ $photos = [
             <?php endforeach ?>
             </div>
         </section>
+    <?php endif ?>
+    <?php if ($article === null && $query === '' && $category === 'all'): ?>
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <?php foreach ([
+            'When does my pet need urgent help?' => 'urgent-signs-any',
+            'What food and water does my pet need?' => 'nutrition-and-hydration-any',
+            'Which vaccinations does my pet need?' => 'vaccinations-any',
+            'How do I choose a flea or tick preventive?' => 'flea-and-tick-prevention-any',
+        ] as $question => $faqId):
+            $faq = $articles[$faqId]; ?>
+            <details><summary><?= escape($question) ?></summary>
+                <p><?= escape(implode(' ', $faq['sections'])) ?></p>
+                <a href="?article=<?= escape($faqId) ?>#library">Read the guide and source ↗</a>
+            </details>
+        <?php endforeach ?>
+    </section>
     <?php endif ?>
     <footer class="credits">Photos cropped for display.
         <?php foreach ($photos as [, , $source, $author, $licenseUrl, $license]): ?>
