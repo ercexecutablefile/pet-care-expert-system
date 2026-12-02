@@ -3,6 +3,7 @@
 
 pet(dog).
 pet(cat).
+pet(unknown).
 
 sign(breathing, 3, 'Trouble breathing can become life-threatening quickly.').
 sign(collapse, 3, 'Collapse or loss of consciousness requires immediate veterinary assessment.').
@@ -10,7 +11,9 @@ sign(seizure, 3, 'Seizures require immediate veterinary assessment.').
 sign(bleeding, 3, 'Heavy bleeding requires immediate veterinary care.').
 sign(urine, 3, 'Straining to urinate with little or no urine may indicate a blockage.').
 sign(poison, 3, 'Suspected poisoning needs immediate professional advice.').
-sign(digestion, 2, 'Vomiting or diarrhea lasting more than 24 hours needs veterinary assessment.').
+sign(repeated_digestion, 3, 'Repeated vomiting or diarrhea can require emergency veterinary care.').
+sign(no_intake, 3, 'Going 24 hours without eating or drinking requires immediate veterinary assessment.').
+sign(digestion, 2, 'Vomiting or diarrhea can have several causes. Frequency, duration, and other signs help a veterinarian determine how urgent it is.').
 sign(cough, 2, 'Persistent coughing or sneezing should be assessed by a veterinarian.').
 sign(appetite, 2, 'Reduced appetite can be an early sign of illness.').
 sign(itching, 2, 'Persistent itching or scratching can have several causes that need assessment.').
