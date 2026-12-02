@@ -46,3 +46,7 @@ Unmatched questions and eligible treatment follow-ups use the Responses API with
 ## Veterinary reference library
 
 The sidebar lists the curated articles. Each entry records its source URL, relevant species, matching phrases or Prolog symptom codes, and a short summary where appropriate. Supported questions can use these summaries without live search, and the conversation links to the matching articles.
+
+## Pet information library
+
+The site opens to a searchable library with article categories and a chat panel. The shared veterinary catalog lives in veterinary-library.php, and pet-articles.php adds readable article sections. Both are versioned with the project and read locally by PHP. Chat history is stored in the current PHP session. Enter sends a chat message, and Shift+Enter inserts a new line. The two credited Wikimedia photos load over the internet.
