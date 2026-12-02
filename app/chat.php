@@ -44,6 +44,16 @@ function chatReply(string $question, array &$context, array $recent = []): array
         $text
     ) ?? $text;
     $matches = static fn(string $pattern): bool => preg_match('~' . $pattern . '~', $text) === 1;
+    if ($matches('^(?:i|my (?:child|son|daughter|mother|father|partner|husband|wife)) (?:have|has|am|is) (?:been )?(?:vomit\w*|cough\w*|sneez\w*|bleed\w*|experiencing|diagnosed with|having trouble)\b') && !$matches('\b(?:dogs?|cats?|pupp(?:y|ies)|kittens?|pets?)\b')) {
+        return ['This chat covers dogs and cats. For a question about a person, contact a healthcare professional.', false];
+    }
+    if ($matches('\b(?:tuition fees|school fees|school syllabus|campus placement|student hostel|course admissions?)\b')) {
+        return ['This chat covers dog and cat care. What would you like to know about your pet?', false];
+    }
+    if ($matches('\bmy (?:bird|ferret|fish|guinea pig|hamster|horse|rabbit|reptile)\b') && !$matches('\bmy (?:dogs?|cats?|pupp(?:y|ies)|kittens?)\b')) {
+        return ['This chat covers dogs and cats. Contact a veterinarian who treats your type of animal for advice.', false];
+    }
+
     $dog = $matches('\b(dogs?|pupp(?:y|ies))\b');
     $cat = $matches('\b(cats?|kittens?)\b');
     if ($dog xor $cat) {
@@ -145,9 +155,16 @@ function chatReply(string $question, array &$context, array $recent = []): array
         return ["The recommendation comes from the signs you described. $reason\n\n{$result['advice']}\n\nTell the clinic when the signs began and whether they are getting worse.", true];
     }
 
+    if ($matches('\b(?:book|schedule|cancel|reschedule)\b.{0,35}\b(?:appointments?|visits?|check[- ]?ups?)\b|\b(?:clinic hours|opening hours|how much (?:does|is)\b.{0,30}\b(?:cost|appointment|consultation|check[- ]?up|surgery)|costs? (?:for|of)|prices? for)\b')) {
+        return ['Contact your veterinary clinic directly for appointments, opening hours, and prices. If you are asking because your pet seems unwell, tell me what you noticed.', false];
+    }
+    if ($matches('\b(?:upload|attach|send|scan|identify|diagnose|check)\b.{0,35}\b(?:photo|picture|image)\b|\b(?:photo|picture|image)\b.{0,30}\b(?:diagnos\w*|identif\w*)\b')) {
+        return ['This chat works with text. Tell me whether your pet is a dog or a cat, describe what you can see, and say when it started.', false];
+    }
+
     $shortMessage = trim($text, " \t\n\r.!?");
     $intent = match (true) {
-        $matches('^(?:hi|hello|hey)[.!? ]*$') => 'greeting',
+        $matches('^(?:hi|hello|hey|(?:(?:hi|hello|hey)[, ]+)?how are you(?: doing)?)[.!? ]*$') => 'greeting',
         $matches('^(?:thanks|thank you|salamat)[.!? ]*$') => 'thanks',
         $matches("^(?:i don'?t know|i do not know|not sure|i'?m not sure|no idea|di ko kabalo|wa ko kabalo)[.!? ]*$") => 'uncertain',
         !$dog && !$cat && str_word_count($shortMessage) <= 6 => classifyPetCareText(str_replace("'", '', $shortMessage), 'conversation-intents.json'),

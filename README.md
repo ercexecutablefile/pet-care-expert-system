@@ -76,3 +76,19 @@ On XAMPP, enable PHP's `pdo_sqlite` extension. The site loads the JSON dataset i
 Keep source archives in `datasets/raw/clinical/` on your local machine. The symptom-recognition update used examples from the Veterinary Clinical Dataset and the synthetic Pet Health Symptoms Dataset. Owner observations helped identify wording gaps. Merck Veterinary Manual guidance informed the Prolog urgency rules. The sample cases do not supply diagnosis or triage labels for the website.
 
 Sources: [Veterinary Clinical Dataset](https://www.kaggle.com/datasets/lolhaterbro/veteriary-clinical-dataset), [Pet Health Symptoms Dataset](https://huggingface.co/datasets/karenwky/pet-health-symptoms-dataset), [When to See a Veterinarian](https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian), and [Disorders of the Stomach and Intestines in Dogs](https://www.merckvetmanual.com/dog-owners/digestive-disorders-of-dogs/disorders-of-the-stomach-and-intestines-in-dogs).
+
+### How the raw datasets are used
+
+| Local archive | Use in this project |
+| --- | --- |
+| Veteriary Clinical Dataset.zip | Check which clinical symptom labels the text matcher recognizes. |
+| Pet Health Symptoms Dataset.zip | Check symptom wording in dog and cat owner observations. |
+| Veterinary Health Dataset.zip | Review the labeled ear and skin research data for evaluation. Some labels, including `ah`, require a source glossary before scoring or training. |
+| pet_clinic_chatbot.zip | Exercise misspellings, clinic requests, and questions about species outside the chat scope. |
+| AI medical chatbot.zip | Identify human medical questions for out-of-scope checks. |
+| Chatbot dataset.zip | Identify school FAQ requests for out-of-scope checks. |
+| Dataset for chatbot.zip | Identify general greeting wording for conversation tests. |
+| Cat and Dog.zip and kagglecatsanddogs_5340.zip | Review species-image inputs for a future photo workflow. The current chat explains how to describe the animal in text. |
+| Pet Disease images.zip | Review disease-image inputs for a future photo workflow. The current chat asks for a text description of visible signs. |
+
+The live chatbot uses curated knowledge from Supabase or its bundled SQLite dataset and evaluates signs through Prolog. Raw conversations, labeled cases, and photos stay in the local dataset folder.
