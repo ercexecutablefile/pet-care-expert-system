@@ -35,7 +35,7 @@ Veterinary reference: [Merck Veterinary Manual — When to See a Veterinarian](h
 | Deep Learning | A text classifier with two ReLU hidden layers learns everyday-care topics from a small labeled dataset. PHP runs the trained weights locally. |
 | Application Development and Emerging Technologies | The PHP web app connects the chat interface, session state, local model, and Prolog engine. |
 
-The classifier selects from curated replies. It does not handle medical decisions or generate free-form text. The small dataset demonstrates the architecture. Run the training script train-care-model.cjs with Node.js to regenerate the model JSON on standard output.
+The classifier selects from curated replies. It does not handle medical decisions or generate free-form text. The small dataset demonstrates the architecture. Run the training script scripts/train-care-model.cjs with Node.js to regenerate the model JSON on standard output.
 
 ## Optional live veterinary search
 
@@ -49,8 +49,19 @@ The sidebar lists the curated articles. Each entry records its source URL, relev
 
 ## Pet information library
 
-The site opens to a searchable library with article categories and a chat panel. The shared veterinary catalog lives in veterinary-library.php, and pet-articles.php adds readable article sections. Both are versioned with the project and read locally by PHP. Chat history is stored in the current PHP session. Enter sends a chat message, and Shift+Enter inserts a new line. The two credited Wikimedia photos load over the internet.
+The site opens to a searchable library with article categories and a chat panel. The shared veterinary catalog lives in app/veterinary-library.php, and app/pet-articles.php adds readable article sections. Both are versioned with the project and read locally by PHP. Chat history is stored in the current PHP session. Enter sends a chat message, and Shift+Enter inserts a new line. The two credited Wikimedia photos load over the internet.
 
 ## Scope and references
 
 The system provides educational guidance for domestic dogs and cats. The catalog covers symptoms, emergencies, prevention, nutrition, shelter, exercise, and other daily routines. AVMA and The Animal Foundation are additional sources. Each guide links to its source. An expert-system recommendation can suggest when to seek care and what to discuss at the visit. Diagnosis and treatment plans require veterinary assessment.
+
+## Project layout
+
+| Location | Purpose |
+| --- | --- |
+| `index.php` | Website entry point |
+| `app/` | PHP chat, article catalog, and inference code |
+| `assets/` | Styles, browser scripts, and favicon |
+| `knowledge/` | Prolog rules |
+| `models/` | Trained model data |
+| `scripts/` | Model training script |

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function predictCareTopic(string $text): string
 {
-    $model = json_decode(file_get_contents(__DIR__ . '/care-model.json'), true, 512, JSON_THROW_ON_ERROR);
+    $model = json_decode(file_get_contents(dirname(__DIR__) . '/models/care-model.json'), true, 512, JSON_THROW_ON_ERROR);
     preg_match_all('/[a-z]+/', strtolower($text), $matches);
     $tokens = array_fill_keys($matches[0], true);
     $values = array_map(static fn(string $word): int => (int) isset($tokens[$word]), $model['vocab']);

@@ -29,7 +29,7 @@ function assess(string $pet, array $signs): ?array
     if ($exe === null || !function_exists('proc_open')) {
         return null;
     }
-    $command = [$exe, '-q', '-s', __DIR__ . '/rules.pl', '--', $pet, ...$signs];
+    $command = [$exe, '-q', '-s', __DIR__ . '/knowledge/rules.pl', '--', $pet, ...$signs];
     $process = @proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, __DIR__, null, ['bypass_shell' => true]);
     if (!is_resource($process)) {
         return null;
@@ -46,8 +46,8 @@ function assess(string $pet, array $signs): ?array
     return is_array($data) ? $data : null;
 }
 
-require __DIR__ . '/chat.php';
-require __DIR__ . '/pet-articles.php';
+require __DIR__ . '/app/chat.php';
+require __DIR__ . '/app/pet-articles.php';
 $articles = petArticles();
 $category = $_GET['category'] ?? 'all';
 $categories = ['all' => 'All topics', 'dog' => 'Dogs', 'cat' => 'Cats', 'health' => 'Symptoms', 'care' => 'Everyday care', 'prevention' => 'Prevention', 'emergency' => 'Emergencies'];
@@ -103,9 +103,9 @@ $photos = [
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($article['title'] ?? 'Pet Care Expert System') ?></title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css?v=reply-2">
-    <script src="chat-ui.js?v=reply-2" defer></script>
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+    <link rel="stylesheet" href="assets/css/style.css?v=reply-2">
+    <script src="assets/js/chat-ui.js?v=reply-2" defer></script>
 </head>
 <body>
 <header class="top">
