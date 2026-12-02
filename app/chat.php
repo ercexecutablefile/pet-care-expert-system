@@ -15,17 +15,33 @@ function rabiesReply(bool $green, bool $vomiting, ?array $assessment): string
     return "$opening\n\n$petCare\n\nIf a person was bitten or scratched by a potentially rabid animal, or its saliva touched broken skin, eyes, or mouth, seek urgent medical assessment. Wash any wound with soap and running water for at least 15 minutes.\n\nWas there a bite or other possible exposure, or are you mainly concerned because of the vomit color?";
 }
 
-function detailedHealthReply(array $result, array $signs, bool $green): string
+function detailedHealthReply(array $result, array $signs, bool $green, array $context = []): string
 {
     $reply = formatAssessment($result);
+    $onset = $context['onset'] ?? null;
+    $frequency = $context['frequency'] ?? null;
+    $known = [];
+    if ($frequency !== null) {
+        $known[] = "It happened $frequency.";
+    }
+    if ($onset !== null) {
+        $known[] = "You first noticed it $onset.";
+    }
+    $summary = $known === [] ? '' : "\n\n" . implode(' ', $known);
     if ($result['priority'] === 3) {
-        return $reply . "\n\nWhen you call the clinic, share when the signs started and any possible exposure to something your pet ate. Get help now rather than waiting for another chat reply.";
+        return $reply . $summary . "\n\nShare what you noticed with the emergency clinic, including any other symptoms or possible exposures. Call now.";
     }
     if (in_array('digestion', $signs, true)) {
         $detail = $green
             ? 'Mention that the vomit was green when you call. Color alone cannot identify the cause.'
             : 'Vomiting can happen with a stomach upset, something your pet ate, or another illness. The timing and pattern can help the vet decide what to check.';
-        return "$reply\n\n$detail Note when it started, how many times it happened, and whether your pet is drinking and behaving normally. Repeated vomiting needs urgent veterinary attention.\n\nHow many times has your pet vomited, and when did it start?";
+        $next = match (true) {
+            $onset === null && $frequency === null => 'How many times has it happened, and when did it start?',
+            $onset === null => 'When did it start?',
+            $frequency === null => 'How many times has it happened?',
+            default => 'Is your pet able to keep water down?',
+        };
+        return "$reply$summary\n\n$detail\n\n$next";
     }
     if (in_array('itching', $signs, true)) {
         return "$reply\n\nNotice where your pet scratches most and whether you see redness, hair loss, or changes in the skin. Mention any recent changes in shampoo, bedding, or flea prevention when you call.\n\nWhere is your pet scratching, and how long has it been happening?";
@@ -74,7 +90,7 @@ function chatReply(string $question, array &$context, array $recent = []): array
         'skin_changes' => '\b(?:rashes?|scaly patches|bald patches|hair loss|skin irritation|red skin)\b',
         'persistent_limp' => '\b(?:limp\w*|lame(?:ness)?)\b.{0,55}\b(?:since yesterday|for (?:more than )?(?:24 hours|two days|2 days|several days|a week)|for days)\b',
         'extreme_lethargy' => '\b(?:extreme lethargy|extremely lethargic|(?:will not|won.t) wake up|hard to wake)\b',
-        'lethargy' => '\b(?:letharg\w*|sleeping more than usual)\b',
+        'lethargy' => '\b(?:letharg\w*|fatigu(?:e|ed)|weak(?:ness)?|sleeping more than usual)\b',
         'weight_change' => '\b(?:sudden weight (?:loss|gain)|losing weight rapidly|rapid weight (?:loss|gain))\b',
         'collapse' => '\b(?:collaps(?:e[ds]?|ing)|unconscious|passed out|unresponsive)\b',
         'seizure' => '\bseizures?\b',
@@ -84,7 +100,7 @@ function chatReply(string $question, array &$context, array $recent = []): array
         'repeated_digestion' => '\b(?:repeated(?:ly)?|keeps|multiple times|several times)\b.{0,30}\b(?:vomit\w*|throwing up|diarrh(?:ea|oea))\b|\b(?:vomit\w*|throwing up|diarrh(?:ea|oea))\b.{0,30}\b(?:repeatedly|multiple times|several times|all day)\b',
         'digestion' => '\b(?:vomit\w*|throw(?:s|ing)? up|threw up|diarrh(?:ea|oea))\b',
         'cough' => '\b(?:cough\w*|sneez\w*)\b',
-        'appetite' => "\\b(?:(?:loss of|reduced|poor|no) appetite|anorexia|(?:won't|stopped|not|isn't|doesn't|didn't) eat(?:ing)?|refus\w* to eat)\\b",
+        'appetite' => "\\b(?:(?:loss of|reduced|poor|no) appetite|anorexia|(?:won't|stopped|not|isn't|doesn't|didn't|didnt) eat(?:ing)?|refus\w* to eat)\\b",
         'itching' => '\b(?:itch\w*|scratch\w*)\b',
     ];
     // Keep urgent matches even if the species is unknown.
@@ -99,28 +115,37 @@ function chatReply(string $question, array &$context, array $recent = []): array
     $green = $matches('\bgreen\b');
     $rabies = $matches('\b(?:rabies|rabbies|rabiez|rabid)\b');
     $vomiting = in_array('digestion', $signs, true) || in_array('digestion', $context['signs'] ?? [], true);
-    $onset = $matches('^(?:since )?(?:this morning|this afternoon|this evening|last night|yesterday|today|[0-9]+ (?:hours?|days?|minutes?) ago)[.! ]*$');
-    $frequency = $matches('^(?:only )?(?:once|twice|three times|[1-9][0-9]* times)[.! ]*$');
-    if (isset($context['assessment']) && ($onset || $frequency)) {
-        $detail = rtrim($text, '.! ');
-        $context[$onset ? 'onset' : 'frequency'] = $detail;
-        if ($vomiting && $frequency && !in_array($detail, ['once', 'only once', '1 times', 'only 1 times'], true)) {
-            $signs[] = 'repeated_digestion';
-        } elseif ($context['assessment']['priority'] === 3) {
-            return [formatAssessment($context['assessment']) . "\n\nShare that detail with the emergency clinic when you call.", true];
-        } elseif ($vomiting) {
-            $next = isset($context['frequency'])
-                ? 'Is your pet keeping water down, and are they acting like themselves?'
-                : 'How many times has your pet vomited since then, and can they keep water down?';
-            $summary = $onset ? "Thanks, that tells me when it started: $detail." : "Thanks, you said it happened $detail.";
-            return ["$summary Tell the veterinarian when it started and how often it happened. Contact the clinic today for advice. If the vomiting keeps happening, seek urgent veterinary care.\n\n$next", true];
-        } else {
-            return ["Thanks, I’ve noted that detail. " . $context['assessment']['advice'] . "\n\nHas anything else changed since you first noticed it?", true];
+    $onsetPattern = '(?:this morning|this afternoon|this evening|last night|yesterday|today|[0-9]+ (?:hours?|days?|minutes?) ago)';
+    $frequencyPattern = '(?:once|twice|(?:[1-9][0-9]*|two|three|four|five|six|seven|eight|nine|ten|multiple|several) times)';
+    $hasDigestion = in_array('digestion', $signs, true);
+    $hasAssessment = isset($context['assessment']);
+    $onset = null;
+    $frequency = null;
+    if ($hasDigestion || $hasAssessment) {
+        if (preg_match('~^(?:since )?(' . $onsetPattern . ')[.!? ]*$~', $text, $match)
+            || ($hasDigestion && preg_match('~\b(' . $onsetPattern . ')\b~', $text, $match))) {
+            $onset = $match[1];
+        }
+        $digestiveVerb = '(?:vomit\w*|throw(?:s|ing)? up|threw up|diarrh(?:ea|oea))';
+        if (($hasDigestion && preg_match('~\b' . $digestiveVerb . '(?:\s+(?:about|only|roughly|at least|just))?\s+(' . $frequencyPattern . ')\b~', $text, $match))
+            || ($vomiting && preg_match('~^(?:about |only |just )?(' . $frequencyPattern . ')[.!? ]*$~', $text, $match))) {
+            $frequency = $match[1];
         }
     }
-
-    if ($vomiting && ($signs === [] || in_array('digestion', $signs, true)) && $matches('\b(?:twice|three times|multiple times|several times|again|keeps happening)\b')) {
+    if ($onset !== null) {
+        $context['onset'] ??= $onset;
+    }
+    if ($frequency !== null) {
+        $context['frequency'] = $frequency;
+    }
+    if ($vomiting && (
+        ($frequency !== null && !in_array($frequency, ['once', '1 times'], true))
+        || (($signs === [] || $hasDigestion) && $matches('\b(?:twice|three times|multiple times|several times|again|keeps happening)\b'))
+    )) {
         $signs[] = 'repeated_digestion';
+    }
+    if ($hasAssessment && ($onset !== null || $frequency !== null)) {
+        $signs = array_values(array_unique(array_merge($context['signs'] ?? [], $signs)));
     }
 
     if ($signs !== []) {
@@ -132,16 +157,16 @@ function chatReply(string $question, array &$context, array $recent = []): array
         $context['signs'] = $signs;
         return $rabies
             ? [rabiesReply($green, $vomiting, $result), 'rabies']
-            : [detailedHealthReply($result, $signs, $green), true];
+            : [detailedHealthReply($result, $signs, $green, $context), true];
     }
     if ($rabies) {
         return [rabiesReply($green, $vomiting, $context['assessment'] ?? null), 'rabies'];
     }
     if ($green && $vomiting && isset($context['assessment'])) {
-        return [detailedHealthReply($context['assessment'], ['digestion'], true), true];
+        return [detailedHealthReply($context['assessment'], ['digestion'], true, $context), true];
     }
     if (($context['assessment']['priority'] ?? null) === 3 && $matches('\b(?:treatment|treat|cure|medicine|medication)\b')) {
-        return [detailedHealthReply($context['assessment'], $context['signs'] ?? [], false), true];
+        return [detailedHealthReply($context['assessment'], $context['signs'] ?? [], false, $context), true];
     }
     if (($context['assessment']['priority'] ?? null) !== 3 && $matches('\b(?:treatment|treat|cure|medicine|medication)\b')) {
         if ($vomiting && $pet === 'dog') {
