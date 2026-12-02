@@ -103,6 +103,7 @@ $photos = [
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($article['title'] ?? 'Pet Care Expert System') ?></title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
     <script src="chat-ui.js" defer></script>
 </head>
@@ -158,7 +159,7 @@ $photos = [
             <?php foreach ($visible as $entry): ?>
                 <article class="card <?= escape($entry['category']) ?>">
                     <small><?= escape($entry['pet'] === 'any' ? 'Dogs & cats' : ($entry['pet'] === 'dog' ? 'Dogs' : 'Cats')) ?> · <?= escape($categories[$entry['category']]) ?></small>
-                    <h3><a href="?<?= escape(http_build_query(['article' => $entry['id'], 'category' => $category, 'q' => $query])) ?>#library"><?= escape($entry['title']) ?></a></h3>
+                    <h3><a target="_blank" rel="noopener noreferrer" href="?<?= escape(http_build_query(['article' => $entry['id'], 'category' => $category, 'q' => $query])) ?>#library"><?= escape($entry['title']) ?></a></h3>
                     <p><?= escape($entry['note'] ?: reset($entry['sections'])) ?></p>
                     <small><?= escape($entry['publisher']) ?></small>
                 </article>
@@ -178,14 +179,14 @@ $photos = [
             $faq = $articles[$faqId]; ?>
             <details><summary><?= escape($question) ?></summary>
                 <p><?= escape(implode(' ', $faq['sections'])) ?></p>
-                <a href="?article=<?= escape($faqId) ?>#library">Read the guide and source ↗</a>
+                <a target="_blank" rel="noopener noreferrer" href="?article=<?= escape($faqId) ?>#library">Read the guide and source ↗</a>
             </details>
         <?php endforeach ?>
     </section>
     <?php endif ?>
     <footer class="credits">Photos cropped for display.
         <?php foreach ($photos as [, , $source, $author, $licenseUrl, $license]): ?>
-            <a href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
+            <a target="_blank" rel="noopener noreferrer" href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a target="_blank" rel="noopener noreferrer" href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
         <?php endforeach ?>
     </footer>
 </main>
@@ -207,9 +208,9 @@ $photos = [
                 <div class="answer"><strong>♥ Pet Care</strong>
                     <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
                     <?php if ($message['medical'] === 'rabies'): ?>
-                        <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
+                        <a target="_blank" rel="noopener noreferrer" href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
                     <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
-                        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
+                        <a target="_blank" rel="noopener noreferrer" href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
                     <?php endif ?>
                 </div>
             </article>
