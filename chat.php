@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/care-model.php';
 require_once __DIR__ . '/online-search.php';
+require_once __DIR__ . '/veterinary-library.php';
 
 function rabiesReply(bool $green, bool $vomiting, ?array $assessment): string
 {
@@ -155,6 +156,13 @@ function chatReply(string $question, array &$context): array
         }
         return ['Is this for a dog or a cat? I can suggest a game for either.', false];
     }
+    foreach (matchingVeterinaryReferences($question, $context, false) as $reference) {
+        if ($reference['note'] !== '') {
+            $note = $reference['note'];
+            return [$note, 'reference', [referenceLink($reference, mb_strlen($note, 'UTF-8'))]];
+        }
+    }
+
     $online = searchVeterinaryWeb($question, $context);
     if ($online !== null) {
         return $online;
