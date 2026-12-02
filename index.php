@@ -149,7 +149,7 @@ $photos = [
             <?php $i = 0; foreach ($article['sections'] as $heading => $paragraph): ?>
                 <section id="section-<?= $i++ ?>"><h2><?= escape($heading) ?></h2><p><?= escape($paragraph) ?></p></section>
             <?php endforeach ?>
-            <section><h2>Reference</h2><a href="<?= escape($article['url']) ?>" target="_blank" rel="noopener noreferrer"><?= escape($article['publisher']) ?> · <?= escape($article['title']) ?> ↗</a></section>
+            <section><h2>Reference</h2><a href="<?= escape($article['url']) ?>"><?= escape($article['publisher']) ?> · <?= escape($article['title']) ?> ↗</a></section>
         </article>
     <?php else: ?>
         <section aria-labelledby="topics-title">
@@ -186,7 +186,7 @@ $photos = [
     <?php endif ?>
     <footer class="credits">Photos cropped for display.
         <?php foreach ($photos as [, , $source, $author, $licenseUrl, $license]): ?>
-            <a target="_blank" rel="noopener noreferrer" href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a target="_blank" rel="noopener noreferrer" href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
+            <a href="<?= escape($source) ?>"><?= escape($author) ?></a> (<a href="<?= escape($licenseUrl) ?>"><?= escape($license) ?></a>)
         <?php endforeach ?>
     </footer>
 </main>
@@ -208,9 +208,9 @@ $photos = [
                 <div class="answer"><strong>♥ Pet Care</strong>
                     <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
                     <?php if ($message['medical'] === 'rabies'): ?>
-                        <a target="_blank" rel="noopener noreferrer" href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
+                        <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
                     <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
-                        <a target="_blank" rel="noopener noreferrer" href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
+                        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
                     <?php endif ?>
                 </div>
             </article>
