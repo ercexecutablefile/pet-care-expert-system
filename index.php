@@ -58,6 +58,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $reply = chatReply($question, $context);
             [$answer, $medical] = $reply;
             $citations = $reply[2] ?? [];
+            if ($citations === [] && $medical !== 'rabies') {
+                foreach (matchingVeterinaryReferences($question, $context, $medical === true) as $reference) {
+                    $citations[] = referenceLink($reference, mb_strlen($answer, 'UTF-8'));
+                }
+            }
             $_SESSION['context'] = $context;
             $_SESSION['chat'][] = compact('question', 'answer', 'medical', 'citations');
             $_SESSION['chat'] = array_slice($_SESSION['chat'], -20);
@@ -84,7 +89,14 @@ $prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 
         <a class="brand" href="./"><span aria-hidden="true">♥</span> Pet Care</a>
         <form method="post"><button class="new" name="reset" value="1">＋ New chat</button></form>
         <p>Ask about your dog or cat. Follow up in the same chat, or start a new one for another pet.</p>
-        <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Veterinary reference ↗</a>
+        <details>
+            <summary>Veterinary references</summary>
+            <ul>
+            <?php foreach (veterinaryLibrary() as $entry): ?>
+                <li><a href="<?= escape($entry['url']) ?>" target="_blank" rel="noopener noreferrer"><?= escape($entry['title']) ?> ↗</a></li>
+            <?php endforeach ?>
+            </ul>
+        </details>
     </aside>
     <main>
         <header>Pet Care Expert System</header>
@@ -108,7 +120,7 @@ $prompts = ['Why is my dog vomiting?', 'My cat can’t pee. What should I do?', 
                         <p><?= renderCitedReply($message['answer'], $message['citations'] ?? []) ?></p>
                         <?php if ($message['medical'] === 'rabies'): ?>
                             <a href="https://www.who.int/news-room/fact-sheets/detail/rabies/">WHO rabies guidance</a>
-                        <?php elseif ($message['medical'] === true): ?>
+                        <?php elseif ($message['medical'] === true && empty($message['citations'])): ?>
                             <a href="https://www.merckvetmanual.com/multimedia/table/when-to-see-a-veterinarian">Merck Veterinary Manual</a>
                         <?php endif ?>
                     </div>
