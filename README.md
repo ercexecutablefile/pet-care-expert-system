@@ -36,3 +36,9 @@ Veterinary reference: [Merck Veterinary Manual — When to See a Veterinarian](h
 | Application Development and Emerging Technologies | The PHP web app connects the chat interface, session state, local model, and Prolog engine. |
 
 The classifier selects from curated replies. It does not handle medical decisions or generate free-form text. The small dataset demonstrates the architecture. Run the training script train-care-model.cjs with Node.js to regenerate the model JSON on standard output.
+
+## Optional live veterinary search
+
+The website can remain on XAMPP while the server searches the web. Enable PHP cURL and mbstring. Set OPENAI_API_KEY in the environment that starts Apache, then restart Apache so PHP can read it. Optional PET_CARE_SEARCH_MODEL overrides the default gpt-5-mini. Keep the key outside htdocs and Git. Web search requires internet access and a billed OpenAI API project.
+
+Unmatched questions and eligible treatment follow-ups use the Responses API with live search limited to veterinary and public-health sites. The app displays clickable citations from the search results. It sends the current question and structured pet details. Ask users to leave out personal information. Emergency Prolog responses and supported short follow-ups stay available offline. When a cited answer is unavailable, the app returns local guidance.
